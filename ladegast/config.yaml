@@ -1,0 +1,37 @@
+name: Ladegast
+version: "1.5.0-zadach.4"
+slug: ladegast
+description: Gäste laden an der Wallbox – eigene Ansicht pro Gast, Preise von EVCC oder individuell.
+url: https://github.com/chza26/ladegast-ha
+arch:
+  - aarch64
+  - amd64
+  - armv7
+startup: application
+boot: auto
+init: false
+# Host-Netz: Ladegast erreicht EVCC unter 127.0.0.1 und ist direkt auf dem
+# eingestellten Port des Home-Assistant-Rechners erreichbar.
+host_network: true
+# /share: Sicherung der Datenbank nach /share/ladegast/ und Übernahme von dort.
+map:
+  - share:rw
+webui: "http://[HOST]:[PORT:8080]/admin"
+options:
+  port: 8080
+  public_base_url: "http://meine-adresse.duckdns.org:8080"
+  evcc_base_url: "http://127.0.0.1:7070"
+  evcc_api_key: ""
+  admin_username: "admin"
+  admin_password: ""
+  session_secret: ""
+  admin_allow_remote: false
+schema:
+  port: port
+  public_base_url: url
+  evcc_base_url: url
+  evcc_api_key: password
+  admin_username: str
+  admin_password: password
+  session_secret: password?
+  admin_allow_remote: bool

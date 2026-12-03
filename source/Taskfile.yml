@@ -1,0 +1,127 @@
+version: "3"
+
+dotenv: [".env"]
+
+vars:
+  BIN: ladegast
+  IMAGE: ladegast:dev
+
+tasks:
+  build:
+    desc: Build the ladegast binary (frontend embedded) into ./bin
+    deps: [web:build]
+    cmds:
+      - go build -o bin/{{.BIN}} .
+
+  run:
+    desc: Run ladegast locally with the real frontend embedded (reads .env via dotenv)
+    deps: [web:build]
+    cmds:
+      - go run .
+
+  test:
+    desc: Run the full test suite
+    cmds:
+      - go test ./...
+
+  test:verbose:
+    desc: Run tests with verbose output
+    cmds:
+      - go test ./... -v
+
+  coverage:
+    desc: Run tests with coverage and print a per-function summary
+    cmds:
+      - go test ./... -coverprofile=coverage.out -covermode=atomic
+      - go tool cover -func=coverage.out
+
+  coverage:html:
+    desc: Run tests with coverage and write an HTML report to coverage.html
+    cmds:
+      - go test ./... -coverprofile=coverage.out -covermode=atomic
+      - go tool cover -html=coverage.out -o coverage.html
+      - echo "Report written to coverage.html"
+
+  evcc:mock:
+    desc: Run the mock EVCC (data from dev/evcc-mock.yaml) on :7070 for local demos
+    cmds:
+      - go run ./cmd/evccmock -config dev/evcc-mock.yaml
+
+  evcc:mock:generate:
+    desc: Regenerate dev/evcc-mock.yaml (3 users, 12 months of sessions up to now)
+    cmds:
+      - go run ./cmd/evccmock generate -out dev/evcc-mock.yaml
+
+  fmt:
+    desc: Format all Go source files
+    cmds:
+      - gofmt -l -w .
+
+  vet:
+    desc: Run go vet
+    cmds:
+      - go vet ./...
+
+  tidy:
+    desc: Sync go.mod/go.sum with imports in use
+    cmds:
+      - go mod tidy
+
+  check:
+    desc: Format, vet and test - run before committing
+    cmds:
+      - task: fmt
+      - task: vet
+      - task: test
+
+  docker:build:
+    desc: Build the Docker image
+    cmds:
+      - docker build -t {{.IMAGE}} .
+
+  docker:run:
+    desc: Run the Docker image locally (reads .env)
+    deps: [docker:build]
+    cmds:
+      - docker run --rm -p 8080:8080 --env-file .env {{.IMAGE}}
+
+  clean:
+    desc: Remove build artifacts and local data
+    cmds:
+      - rm -rf bin coverage.out coverage.html
+
+  web:install:
+    desc: Install frontend dependencies
+    dir: web
+    cmds:
+      - npm install
+
+  web:dev:
+    desc: Run the frontend dev server
+    dir: web
+    cmds:
+      - npm run dev
+
+  web:build:
+    desc: Typecheck and build the frontend for production
+    dir: web
+    cmds:
+      - npm run build
+
+  web:test:
+    desc: Run frontend tests
+    dir: web
+    cmds:
+      - npm test
+
+  web:coverage:
+    desc: Run frontend tests with coverage
+    dir: web
+    cmds:
+      - npm run coverage
+
+  web:check:
+    desc: Build and test the frontend - run before committing
+    cmds:
+      - task: web:build
+      - task: web:test
