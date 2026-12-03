@@ -45,4 +45,14 @@ describe('AdminSettings', () => {
     await flush()
     expect(w.find('[role="alert"]').text()).toContain('InfluxDB-Abfrage')
   })
+
+  it('is collapsed by default and shows the status in the header', async () => {
+    vi.mocked(api.getSettings).mockResolvedValue(base)
+    const w = mount(AdminSettings)
+    await flush()
+    const details = w.get('[data-testid="battery-settings"]').element as HTMLDetailsElement
+    expect(details.tagName).toBe('DETAILS')
+    expect(details.open).toBe(false)
+    expect(w.get('[data-testid="battery-status"]').text()).toBe('aktiv: 80 %')
+  })
 })

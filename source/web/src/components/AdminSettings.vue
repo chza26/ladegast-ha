@@ -60,9 +60,15 @@ async function onSubmit() {
 </script>
 
 <template>
-  <section v-if="loaded" class="box mt-6">
-    <h2 class="heading mb-2">Batterie-Mindeststand (optional)</h2>
-    <p class="mb-4 text-sm text-gray-500 dark:text-gray-400">
+  <details v-if="loaded" class="box group mt-6" data-testid="battery-settings">
+    <summary class="flex cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
+      <h2 class="heading">Batterie-Mindeststand (optional)</h2>
+      <span class="flex items-center gap-3 text-sm text-gray-500 dark:text-gray-400">
+        <span data-testid="battery-status">{{ batteryMinSoc > 0 ? `aktiv: ${batteryMinSoc} %` : 'aus' }}</span>
+        <span aria-hidden="true" class="transition-transform group-open:rotate-180">▾</span>
+      </span>
+    </summary>
+    <p class="mt-4 mb-4 text-sm text-gray-500 dark:text-gray-400">
       EVCC rechnet PV-Energie auch dann als Sonnenstrom ab, wenn sie sonst die Hausbatterie geladen hätte. Liegt der
       Batterie-Ladestand unter diesem Wert, wird die Energie als Netzstrom abgerechnet. Der Verlauf wird aus einer
       InfluxDB (v2) gelesen. Ohne Eintrag gelten die EVCC-Werte unverändert.
@@ -109,5 +115,5 @@ async function onSubmit() {
       <p v-if="saved" class="alert-success">Gespeichert.</p>
       <button type="submit" class="btn-primary" :disabled="saving">Speichern</button>
     </form>
-  </section>
+  </details>
 </template>
