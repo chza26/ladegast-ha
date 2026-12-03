@@ -11,6 +11,9 @@ eigenen Ladevorgänge und Kosten – ohne Zugriff auf EVCC.
   „Eigene Preise“ rechnet wie bisher: Sonnenstrom × Sonnenpreis + Netzstrom × Netzpreis.
 - **Nachtstrom:** dritter Preis pro Gast, wird in der Gast-Ansicht angezeigt
   (nur Anzeige, fließt nicht in die Berechnung ein).
+- **Seitenleiste:** Der Admin-Bereich erscheint als Eintrag „Ladegast“ in der
+  Home-Assistant-Seitenleiste (nur für HA-Administratoren, Anmeldung über
+  Home Assistant – auch von unterwegs).
 - **Link-Adresse:** Gast-Links beginnen mit der Option `public_base_url`
   (z. B. `http://meine-adresse.duckdns.org:8080`).
 
@@ -20,7 +23,8 @@ eigenen Ladevorgänge und Kosten – ohne Zugriff auf EVCC.
    → die Adresse dieses GitHub-Repositories eintragen → Hinzufügen.
 2. **Ladegast** im Store auswählen → Installieren.
 3. Reiter **Konfiguration** ausfüllen (siehe unten) → Speichern → Starten.
-4. Im Heimnetz öffnen: `http://<IP-von-Home-Assistant>:8080/admin`.
+4. Öffnen über **„Ladegast“ in der Seitenleiste** (oder „Benutzeroberfläche öffnen“).
+   Alternativ im Heimnetz: `http://<IP-von-Home-Assistant>:8080/admin`.
 
 ## Konfiguration
 

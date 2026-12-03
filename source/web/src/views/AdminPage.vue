@@ -8,6 +8,10 @@ import AdminSettings from '../components/AdminSettings.vue'
 import AdminGuestRow from '../components/AdminGuestRow.vue'
 import CopyButton from '../components/CopyButton.vue'
 import BrandHeader from '../components/BrandHeader.vue'
+import { runtime } from '../lib/runtime'
+
+// In Home Assistant's sidebar panel HA handles sign-in; no logout there.
+const inPanel = runtime().ingress
 
 const checking = ref(true)
 const authenticated = ref(false)
@@ -94,6 +98,7 @@ onMounted(loadGuests)
       <div class="mb-6 flex items-center justify-between gap-4">
         <BrandHeader subtitle="Admin" />
         <button
+          v-if="!inPanel"
           type="button"
           class="btn-outline"
           @click="logout"

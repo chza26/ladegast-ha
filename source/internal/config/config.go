@@ -30,6 +30,10 @@ type Config struct {
 
 	// AdminAllowRemote disables the local-only guard on the admin area.
 	AdminAllowRemote bool
+
+	// IngressAddr, if set, is the bind address of a second listener for
+	// Home Assistant's ingress panel (see httpserver.IngressHandler).
+	IngressAddr string
 }
 
 // Load reads and validates the configuration from the process environment.
@@ -58,6 +62,8 @@ func load(getenv func(string) string) (Config, error) {
 
 		EVCCBaseURL: required("LADEGAST_EVCC_BASE_URL"),
 		EVCCAPIKey:  required("LADEGAST_EVCC_API_KEY"),
+
+		IngressAddr: getenv("LADEGAST_INGRESS_ADDR"),
 
 		AdminUsername: getenv("LADEGAST_ADMIN_USERNAME"),
 		AdminPassword: getenv("LADEGAST_ADMIN_PASSWORD"),

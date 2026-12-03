@@ -23,7 +23,7 @@ import (
 // real frontend has been built.
 func testAssets() fstest.MapFS {
 	return fstest.MapFS{
-		"index.html": &fstest.MapFile{Data: []byte("<html><body>test</body></html>")},
+		"index.html": &fstest.MapFile{Data: []byte("<html><head></head><body>test</body></html>")},
 	}
 }
 

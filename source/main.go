@@ -35,6 +35,15 @@ func main() {
 	evccClient := evcc.NewClient(cfg.EVCCBaseURL, cfg.EVCCAPIKey)
 	srv := httpserver.New(cfg, st, evccClient, assets)
 
+	if cfg.IngressAddr != "" {
+		go func() {
+			log.Printf("ladegast ingress listening on %s", cfg.IngressAddr)
+			if err := http.ListenAndServe(cfg.IngressAddr, srv.IngressHandler()); err != nil {
+				log.Fatalf("ingress server: %v", err)
+			}
+		}()
+	}
+
 	log.Printf("ladegast listening on %s (public=%s admin=%s)", cfg.ListenAddr, cfg.PublicPathPrefix, cfg.AdminPathPrefix)
 	if err := http.ListenAndServe(cfg.ListenAddr, srv.Handler()); err != nil {
 		log.Fatalf("http server: %v", err)

@@ -41,6 +41,10 @@ func (s *Server) registerAdminRoutes(mux *http.ServeMux) {
 
 func (s *Server) requireAdmin(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		if isIngress(r) {
+			next(w, r) // authenticated by Home Assistant
+			return
+		}
 		username := s.sessionSubject(r, adminCookieName)
 		if username == "" {
 			writeError(w, http.StatusUnauthorized, "not authenticated")

@@ -6,6 +6,9 @@ import { defineConfig } from 'vite'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [vue(), tailwindcss()],
+  // Relative asset URLs: the server injects <base href> so the app also
+  // works below Home Assistant's ingress path.
+  base: './',
   build: {
     // Build straight into the Go package that embeds it (go:embed, see
     // internal/webui/webui.go) so `task build` produces one binary with

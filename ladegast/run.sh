@@ -41,6 +41,8 @@ export LADEGAST_ADMIN_PASSWORD="$(bashio::config 'admin_password')"
 export LADEGAST_ADMIN_ALLOW_REMOTE="$(bashio::config 'admin_allow_remote')"
 export LADEGAST_SESSION_SECRET="${SECRET}"
 export LADEGAST_DATA_DIR=/data
+# Seitenleisten-Panel (Ingress); nur der Supervisor darf diesen Port nutzen.
+export LADEGAST_INGRESS_ADDR=":8099"
 
 bashio::log.info "Ladegast startet auf Port $(bashio::config 'port'), Gast-Links: ${LADEGAST_PUBLIC_BASE_URL}"
 exec /usr/bin/ladegast

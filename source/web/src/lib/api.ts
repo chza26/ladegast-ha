@@ -15,6 +15,7 @@ import type {
   SettingsInput,
   Settlements,
 } from './types'
+import { apiUrl } from './runtime'
 
 export const PUBLIC_PREFIX = '/public'
 export const ADMIN_PREFIX = '/admin'
@@ -54,7 +55,7 @@ const ERROR_MESSAGES: Record<string, string> = {
 }
 
 async function request<T>(method: string, url: string, body?: unknown): Promise<T> {
-  const res = await fetch(url, {
+  const res = await fetch(apiUrl(url), {
     method,
     credentials: 'include',
     headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
