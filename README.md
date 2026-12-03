@@ -1,6 +1,6 @@
 # Ladegast für Home Assistant
 
-Home-Assistant-Add-on für **Ladegast**: Gäste laden an der deiner Wallbox und
+Home-Assistant-Add-on für **Ladegast**: Gäste laden an deiner Wallbox und
 sehen in einer eigenen Ansicht nur ihre Ladevorgänge und Kosten – ohne Zugriff
 auf EVCC.
 
@@ -10,7 +10,7 @@ Angepasste Version von [mafeko/ladegast](https://github.com/mafeko/ladegast)
 - **Preis von EVCC übernehmen** – pro Gast wählbar, alternativ eigene Preise (Sonne / Netz)
 - **Nachtstrom** als dritter Preis in der Gast-Ansicht
 - **Home-Assistant-Add-on** mit automatischer Datensicherung nach `/share/ladegast/`
-- - **Öffentlicher Zugang** Deine Gäste müssen nicht bei dir im Heimnetzwerk sein- mithilfe von DUCK DNS können sie von außerhalb ihre Ladestände sehen.
+- **Öffentlicher Zugang** – deine Gäste müssen nicht in deinem Heimnetz sein: Mit DuckDNS sehen sie ihre Ladevorgänge auch von unterwegs.
 
 ## Installation
 
