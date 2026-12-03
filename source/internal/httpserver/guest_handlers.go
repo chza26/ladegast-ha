@@ -95,7 +95,7 @@ func (s *Server) handleGuestLogout(w http.ResponseWriter, r *http.Request, _ sto
 func (s *Server) handleGuestDashboard(w http.ResponseWriter, r *http.Request, guest store.Guest) {
 	summary, err := s.dashboardSummary(r, guest)
 	if err != nil {
-		writeError(w, http.StatusBadGateway, "could not reach EVCC")
+		writeEVCCError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, summary)
@@ -157,7 +157,7 @@ func (s *Server) dashboardSummary(r *http.Request, guest store.Guest) (dashboard
 func (s *Server) handleGuestSessions(w http.ResponseWriter, r *http.Request, guest store.Guest) {
 	sessions, err := s.evcc.Sessions(r.Context(), 0, 0)
 	if err != nil {
-		writeError(w, http.StatusBadGateway, "could not reach EVCC")
+		writeEVCCError(w, err)
 		return
 	}
 	own := s.adjustSessions(r.Context(), evcc.FilterByVehicle(sessions, guest.VehicleName))

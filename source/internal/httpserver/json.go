@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log"
 	"net/http"
 )
 
@@ -31,4 +32,11 @@ func decodeOptionalJSON(r *http.Request, v any) error {
 		return err
 	}
 	return nil
+}
+
+// writeEVCCError logs why an EVCC request failed (wrong address, rejected
+// API key, ...) and answers the client with a generic 502.
+func writeEVCCError(w http.ResponseWriter, err error) {
+	log.Printf("evcc: %v", err)
+	writeError(w, http.StatusBadGateway, "could not reach EVCC")
 }

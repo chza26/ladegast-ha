@@ -74,7 +74,7 @@ func settlementsFor(guest store.Guest, sessions []evcc.Session) settlementsRespo
 func (s *Server) writeSettlements(w http.ResponseWriter, r *http.Request, guest store.Guest) {
 	sessions, err := s.evcc.Sessions(r.Context(), 0, 0)
 	if err != nil {
-		writeError(w, http.StatusBadGateway, "could not reach EVCC")
+		writeEVCCError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, settlementsFor(guest, s.adjustSessions(r.Context(), evcc.FilterByVehicle(sessions, guest.VehicleName))))

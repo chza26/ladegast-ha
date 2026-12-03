@@ -103,7 +103,7 @@ func (s *Server) handleAdminListVehicles(w http.ResponseWriter, r *http.Request)
 	}
 	sessions, err := s.evcc.Sessions(r.Context(), 0, 0)
 	if err != nil {
-		writeError(w, http.StatusBadGateway, "could not reach EVCC")
+		writeEVCCError(w, err)
 		return
 	}
 	assigned := make(map[string]bool, len(guests))
@@ -386,7 +386,7 @@ func (s *Server) handleAdminViewAsDashboard(w http.ResponseWriter, r *http.Reque
 	}
 	summary, err := s.dashboardSummary(r, guest)
 	if err != nil {
-		writeError(w, http.StatusBadGateway, "could not reach EVCC")
+		writeEVCCError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, summary)
