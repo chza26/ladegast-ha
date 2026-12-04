@@ -28,16 +28,15 @@ Konfiguration und Details: [ladegast/DOCS.md](ladegast/DOCS.md).
 | `ladegast/` | das Add-on (fertig gebaute Programmdateien für aarch64, amd64, armv7) |
 | `source/` | vollständiger Quellcode (Go + Vue), aus dem die Programmdateien gebaut werden |
 
-Programmdateien neu bauen (Go und Node.js nötig), im Ordner `source/`:
+Neue Version bauen (Go und Node.js nötig):
 
 ```bash
-cd web && npm ci && npm run build && cd ..
-CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o ../ladegast/bin/ladegast-aarch64 .
-CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o ../ladegast/bin/ladegast-amd64 .
-CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 go build -trimpath -ldflags="-s -w" -o ../ladegast/bin/ladegast-armv7 .
+./build.sh 2026.12.2
 ```
 
-Danach in `ladegast/config.yaml` die `version` erhöhen, damit Home Assistant das Update anbietet.
+Versionsschema: **JAHR.MONAT.NUMMER**, die Nummer beginnt jeden Monat wieder bei 1.
+Das Skript baut Frontend und Programmdateien und trägt die Version in
+`ladegast/config.yaml` ein, damit Home Assistant das Update anbietet.
 
 ## Hinweis
 

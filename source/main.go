@@ -11,11 +11,15 @@ import (
 	"github.com/mafeko/ladegast/internal/webui"
 )
 
+// version is set at build time: -ldflags "-X main.version=2026.12.1".
+var version = "dev"
+
 func main() {
 	cfg, err := config.Load()
 	if err != nil {
 		log.Fatalf("config: %v", err)
 	}
+	cfg.Version = version
 
 	st, err := store.Open(cfg.DataDir)
 	if err != nil {
@@ -44,7 +48,7 @@ func main() {
 		}()
 	}
 
-	log.Printf("ladegast listening on %s (public=%s admin=%s)", cfg.ListenAddr, cfg.PublicPathPrefix, cfg.AdminPathPrefix)
+	log.Printf("ladegast %s listening on %s (public=%s admin=%s)", version, cfg.ListenAddr, cfg.PublicPathPrefix, cfg.AdminPathPrefix)
 	if err := http.ListenAndServe(cfg.ListenAddr, srv.Handler()); err != nil {
 		log.Fatalf("http server: %v", err)
 	}

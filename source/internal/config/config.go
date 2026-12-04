@@ -34,6 +34,9 @@ type Config struct {
 	// IngressAddr, if set, is the bind address of a second listener for
 	// Home Assistant's ingress panel (see httpserver.IngressHandler).
 	IngressAddr string
+
+	// Version is the release number (YYYY.MM.N), set at build time.
+	Version string
 }
 
 // Load reads and validates the configuration from the process environment.

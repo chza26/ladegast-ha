@@ -5,6 +5,8 @@
 interface RuntimeConfig {
   base: string
   ingress: boolean
+  /** Release number (YYYY.MM.N); empty when unknown. */
+  version: string
 }
 
 declare global {
@@ -15,7 +17,7 @@ declare global {
 
 export function runtime(): RuntimeConfig {
   const c = window.__LADEGAST__
-  return { base: c?.base || '/', ingress: c?.ingress === true }
+  return { base: c?.base || '/', ingress: c?.ingress === true, version: c?.version || '' }
 }
 
 /** Prefixes an absolute API path with the base path (no-op outside ingress). */

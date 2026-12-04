@@ -26,7 +26,7 @@ func (s *Server) registerFrontendRoutes(mux *http.ServeMux, assets fs.FS) {
 			return
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Write(withRuntimeConfig(data, basePath(r), isIngress(r)))
+		w.Write(withRuntimeConfig(data, basePath(r), isIngress(r), s.cfg.Version))
 	}
 
 	mux.HandleFunc("GET /{$}", serveIndex)
@@ -38,8 +38,8 @@ func (s *Server) registerFrontendRoutes(mux *http.ServeMux, assets fs.FS) {
 // withRuntimeConfig injects a <base> element and the runtime settings the
 // SPA needs to work below a path prefix (Home Assistant ingress): its
 // assets are referenced relatively, and the router/API read the base.
-func withRuntimeConfig(page []byte, base string, ingress bool) []byte {
-	cfg, _ := json.Marshal(map[string]any{"base": base, "ingress": ingress})
+func withRuntimeConfig(page []byte, base string, ingress bool, version string) []byte {
+	cfg, _ := json.Marshal(map[string]any{"base": base, "ingress": ingress, "version": version})
 	inject := `<base href="` + html.EscapeString(base) + `"><script>window.__LADEGAST__=` + string(cfg) + `</script>`
 	return []byte(strings.Replace(string(page), "<head>", "<head>"+inject, 1))
 }

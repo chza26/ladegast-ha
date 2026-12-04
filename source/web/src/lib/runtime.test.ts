@@ -7,7 +7,7 @@ describe('runtime', () => {
   })
 
   it('defaults to root without injected config', () => {
-    expect(runtime()).toEqual({ base: '/', ingress: false })
+    expect(runtime()).toEqual({ base: '/', ingress: false, version: '' })
     expect(apiUrl('/admin/guests')).toBe('/admin/guests')
   })
 
