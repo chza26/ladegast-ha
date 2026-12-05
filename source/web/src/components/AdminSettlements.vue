@@ -43,6 +43,12 @@ async function run(action: () => Promise<unknown>, failure: string) {
   }
 }
 
+function payNow() {
+  if (!data.value) return
+  if (!window.confirm(`${formatEUR(data.value.open.amountEUR)} von ${props.guestName} als bezahlt markieren?`)) return
+  run(() => createSettlement(props.guestId, new Date().toISOString()), 'Abrechnung fehlgeschlagen')
+}
+
 function create() {
   if (!at.value) return
   const when = new Date(at.value)
@@ -65,39 +71,35 @@ onMounted(load)
         <span class="text-gray-400">Offen<template v-if="data?.open.since"> seit {{ formatDateTime(data.open.since) }}</template>:</span>
         <span class="ml-1 font-semibold">{{ data ? formatEUR(data.open.amountEUR) : '...' }}</span>
       </p>
-      <form class="flex flex-wrap items-center gap-2" @submit.prevent="create">
-        <input
-          v-model="at"
-          type="datetime-local"
-          aria-label="Abrechnungsdatum"
-          required
-          :max="maxAt"
-          class="field !w-auto"
-        />
-        <button
-          type="submit"
-          :disabled="busy || !data"
-          class="btn-primary"
-        >
-          Abrechnung anlegen
-        </button>
-      </form>
+      <button
+        type="button"
+        :disabled="busy || !data || data.open.amountEUR < 0.005"
+        class="btn-primary"
+        @click="payNow"
+      >
+        ✓ Bezahlt
+      </button>
     </div>
-    <ul v-if="rows.length" class="divide-y divide-gray-200 text-sm dark:divide-gray-800">
-      <li v-for="s in rows" :key="s.id" class="flex flex-wrap items-center justify-between gap-2 py-1.5">
-        <span>{{ formatDateTime(s.at) }}</span>
-        <span class="font-medium">{{ formatEUR(s.amountEUR) }}</span>
-        <button
-          type="button"
-          :disabled="busy"
-          class="btn-danger"
-          @click="remove(s.id, s.at)"
-        >
-          Löschen
-        </button>
-      </li>
-    </ul>
-    <p v-else-if="data" class="text-sm text-gray-400">Noch keine Abrechnungen.</p>
+    <details class="group text-sm" data-testid="settlement-history">
+      <summary class="cursor-pointer list-none text-gray-500 select-none [&::-webkit-details-marker]:hidden dark:text-gray-400">
+        <span class="inline-block transition-transform group-open:rotate-90">▸</span>
+        Verlauf ({{ rows.length }}) · anderes Datum
+      </summary>
+      <div class="mt-2 space-y-2">
+        <form class="flex flex-wrap items-center gap-2" @submit.prevent="create">
+          <input v-model="at" type="datetime-local" aria-label="Abrechnungsdatum" required :max="maxAt" class="field !w-auto" />
+          <button type="submit" :disabled="busy || !data" class="btn-outline">Bis zu diesem Zeitpunkt abrechnen</button>
+        </form>
+        <ul v-if="rows.length" class="divide-y divide-gray-200 dark:divide-gray-800">
+          <li v-for="s in rows" :key="s.id" class="flex flex-wrap items-center justify-between gap-2 py-1.5">
+            <span>{{ formatDateTime(s.at) }}</span>
+            <span class="font-medium">{{ formatEUR(s.amountEUR) }}</span>
+            <button type="button" :disabled="busy" class="btn-danger" @click="remove(s.id, s.at)">Löschen</button>
+          </li>
+        </ul>
+        <p v-else-if="data" class="text-gray-400">Noch keine Abrechnungen.</p>
+      </div>
+    </details>
     <p v-if="error" role="alert" class="alert-error">{{ error }}</p>
   </div>
 </template>

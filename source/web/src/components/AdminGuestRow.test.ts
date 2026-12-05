@@ -1,5 +1,6 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
+import * as api from '../lib/api'
 import AdminGuestRow from './AdminGuestRow.vue'
 
 vi.mock('../lib/api')
@@ -34,6 +35,24 @@ describe('AdminGuestRow', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
     await w.vm.$nextTick()
     expect(document.body.querySelector('[role="dialog"]')).toBeNull()
+    w.unmount()
+  })
+
+  it('shows the open amount and marks it paid with one click', async () => {
+    const open = { since: '', chargedKWh: 3, solarKWh: 0, gridKWh: 0, amountEUR: 12.5 }
+    vi.mocked(api.viewAsSettlements)
+      .mockResolvedValueOnce({ settlements: [], open })
+      .mockResolvedValueOnce({ settlements: [{ id: 's1', at: '2026-12-05T10:00:00Z', chargedKWh: 3, solarKWh: 0, gridKWh: 0, amountEUR: 12.5 }], open: { ...open, amountEUR: 0 } })
+    vi.mocked(api.createSettlement).mockResolvedValue({ id: 's1', at: '2026-12-05T10:00:00Z' })
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const w = mountRow()
+    await flushPromises()
+    expect(w.find('[data-testid="open-amount"]').text()).toContain('12,50')
+    await w.find('button[aria-label="Alex: offenen Betrag als bezahlt markieren"]').trigger('click')
+    await flushPromises()
+    expect(api.createSettlement).toHaveBeenCalledWith('1', expect.any(String))
+    expect(w.find('[data-testid="open-amount"]').text()).toContain('bezahlt 05.12.26')
+    expect(document.body.querySelector('[role="dialog"]')).toBeNull() // click did not open the dialog
     w.unmount()
   })
 })

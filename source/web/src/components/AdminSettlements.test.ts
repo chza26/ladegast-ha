@@ -43,4 +43,17 @@ describe('AdminSettlements', () => {
     await flushPromises()
     expect(api.deleteSettlement).toHaveBeenCalledWith('f1', 's1')
   })
+
+  it('"Bezahlt" settles everything up to now', async () => {
+    vi.mocked(api.createSettlement).mockResolvedValue({ id: 's2', at: '2026-10-28T10:00:00Z' })
+    const wrapper = mount(AdminSettlements, { props: { guestId: 'f1', guestName: 'Alex' } })
+    await flushPromises()
+    const before = Date.now()
+    await wrapper.find('button.btn-primary').trigger('click')
+    await flushPromises()
+    const at = vi.mocked(api.createSettlement).mock.calls[0][1] ?? ""
+    expect(vi.mocked(api.createSettlement).mock.calls[0][0]).toBe('f1')
+    expect(Math.abs(new Date(at).getTime() - before)).toBeLessThan(5000)
+  })
 })
+

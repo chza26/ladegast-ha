@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import type { Guest } from '../lib/types'
+import { onMounted, ref } from 'vue'
+import type { Guest, Settlements } from '../lib/types'
+import { createSettlement, viewAsSettlements } from '../lib/api'
+import { formatEUR } from '../lib/format'
 import AdminGuestDialog from './AdminGuestDialog.vue'
 
-defineProps<{ guest: Guest }>()
+const props = defineProps<{ guest: Guest }>()
 const emit = defineEmits<{
   updated: [guest: Guest]
   regenerated: [link: string]
@@ -11,6 +13,48 @@ const emit = defineEmits<{
 }>()
 
 const open = ref(false)
+
+// Open amount since the last settlement; "Bezahlt" settles everything up to now.
+const billing = ref<Settlements | null>(null)
+const billingError = ref(false)
+const paying = ref(false)
+
+async function loadBilling() {
+  try {
+    billing.value = await viewAsSettlements(props.guest.id)
+    billingError.value = false
+  } catch {
+    billingError.value = true
+  }
+}
+
+const owes = () => (billing.value?.open.amountEUR ?? 0) >= 0.005
+const lastPaid = () => {
+  const list = billing.value?.settlements ?? []
+  return list.length ? new Date(list[list.length - 1].at) : null
+}
+const shortDate = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit' })
+
+async function markPaid() {
+  if (!billing.value) return
+  if (!window.confirm(`${formatEUR(billing.value.open.amountEUR)} von ${props.guest.name} als bezahlt markieren?`)) return
+  paying.value = true
+  try {
+    await createSettlement(props.guest.id, new Date().toISOString())
+    await loadBilling()
+  } catch (e) {
+    window.alert(e instanceof Error ? e.message : 'Abrechnung fehlgeschlagen')
+  } finally {
+    paying.value = false
+  }
+}
+
+function closeDialog() {
+  open.value = false
+  void loadBilling() // settlements may have changed in the dialog
+}
+
+onMounted(loadBilling)
 const rate = (v: number) => new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(v)
 
 // Mobile: compact card (name + vehicle on top, both prices side by side).
@@ -30,6 +74,25 @@ const priceCell =
     <td data-label="Sonne" :class="priceCell">{{ rate(guest.rateSolarPerKWh) }}</td>
     <td data-label="Netz" :class="priceCell">{{ rate(guest.rateGridPerKWh) }}</td>
     <td data-label="Nacht" :class="priceCell">{{ rate(guest.rateNightPerKWh ?? 0) }}</td>
+    <td :class="[cell, 'block pt-2 md:pt-3']" data-testid="open-amount">
+      <span v-if="billingError" class="text-gray-400" title="Offener Betrag nicht verfügbar">–</span>
+      <span v-else-if="!billing" class="text-gray-400">…</span>
+      <span v-else-if="owes()" class="flex flex-wrap items-center gap-2">
+        <span class="font-semibold">{{ formatEUR(billing.open.amountEUR) }}</span>
+        <button
+          type="button"
+          class="btn-outline !px-2 !py-1 text-xs"
+          :disabled="paying"
+          :aria-label="`${guest.name}: offenen Betrag als bezahlt markieren`"
+          @click.stop="markPaid"
+        >
+          ✓ Bezahlt
+        </button>
+      </span>
+      <span v-else class="text-sm text-gray-400">
+        {{ lastPaid() ? `bezahlt ${shortDate.format(lastPaid()!)}` : formatEUR(0) }}
+      </span>
+    </td>
     <td class="absolute top-2 right-2 md:static md:table-cell md:px-3 md:py-2 md:text-right">
       <div class="flex justify-end gap-2">
         <RouterLink
@@ -55,7 +118,7 @@ const priceCell =
     <AdminGuestDialog
       v-if="open"
       :guest="guest"
-      @close="open = false"
+      @close="closeDialog"
       @updated="emit('updated', $event)"
       @regenerated="emit('regenerated', $event)"
       @deleted="emit('deleted', $event)"

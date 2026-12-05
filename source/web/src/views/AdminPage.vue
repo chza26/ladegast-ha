@@ -144,12 +144,13 @@ onMounted(loadGuests)
               <th class="px-3 py-2">Sonne (EUR/kWh)</th>
               <th class="px-3 py-2">Netz (EUR/kWh)</th>
               <th class="px-3 py-2">Nacht (EUR/kWh)</th>
+              <th class="px-3 py-2">Offen</th>
               <th class="px-3 py-2"><span class="sr-only">Aktionen</span></th>
             </tr>
           </thead>
           <tbody class="block md:table-row-group">
             <tr v-if="guests.length === 0" class="block md:table-row">
-              <td colspan="6" class="block px-3 py-6 text-center text-gray-400 md:table-cell">
+              <td colspan="7" class="block px-3 py-6 text-center text-gray-400 md:table-cell">
                 Noch keine Gäste angelegt.
               </td>
             </tr>
