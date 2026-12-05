@@ -5,6 +5,8 @@ import type { CreatedGuest, Guest } from '../lib/types'
 import AdminLogin from '../components/AdminLogin.vue'
 import AdminGuestForm from '../components/AdminGuestForm.vue'
 import AdminSettings from '../components/AdminSettings.vue'
+import AdminOCPP from '../components/AdminOCPP.vue'
+import AdminUnassigned from '../components/AdminUnassigned.vue'
 import AdminGuestRow from '../components/AdminGuestRow.vue'
 import CopyButton from '../components/CopyButton.vue'
 import BrandHeader from '../components/BrandHeader.vue'
@@ -155,7 +157,9 @@ onMounted(loadGuests)
           </tbody>
         </table>
       </div>
+      <AdminUnassigned :guests="guests" @assigned="loadGuests" />
       <AdminSettings />
+      <AdminOCPP />
       <p v-if="error" role="alert" class="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/40 dark:text-red-400">
         {{ error }}
       </p>

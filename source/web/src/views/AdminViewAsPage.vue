@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { viewAsDashboard, viewAsSessions, viewAsSettlements } from '../lib/api'
+import { viewAsDashboard, viewAsLive, viewAsSessions, viewAsSettlements } from '../lib/api'
 import type { Dashboard } from '../lib/types'
 import SummaryCard from '../components/SummaryCard.vue'
+import LiveCard from '../components/LiveCard.vue'
 import PriceInfo from '../components/PriceInfo.vue'
 import UsageExplorer from '../components/UsageExplorer.vue'
 import BrandHeader from '../components/BrandHeader.vue'
@@ -40,6 +41,7 @@ onMounted(load)
     </p>
     <template v-else-if="dashboard">
       <h2 class="heading mt-6 mb-6">Ansicht als {{ dashboard.guest.name }}</h2>
+      <LiveCard v-if="dashboard.guest.dataSource === 'ocpp'" :load="() => viewAsLive(props.id)" @finished="load()" />
       <div class="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
         <SummaryCard title="Heute" :summary="dashboard.today" />
         <SummaryCard title="Diese Woche" :summary="dashboard.thisWeek" />

@@ -28,6 +28,7 @@ func (s *Server) IngressHandler() http.Handler {
 	mux := http.NewServeMux()
 	s.registerPublicRoutes(mux)
 	s.registerAdminRoutes(mux)
+	s.registerOCPPRoutes(mux)
 	if s.assets != nil {
 		s.registerFrontendRoutes(mux, s.assets)
 	}

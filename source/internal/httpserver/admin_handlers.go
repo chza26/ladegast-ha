@@ -137,6 +137,8 @@ type adminGuest struct {
 	RateGridPerKWh    float64   `json:"rateGridPerKWh"`
 	RateNightPerKWh   float64   `json:"rateNightPerKWh"`
 	PriceSource       string    `json:"priceSource"`
+	DataSource        string    `json:"dataSource"`
+	RFIDTags          []string  `json:"rfidTags"`
 	CreatedAt         time.Time `json:"createdAt"`
 	LinkRegeneratedAt time.Time `json:"linkRegeneratedAt"`
 	Link              string    `json:"link"`
@@ -151,6 +153,8 @@ func (s *Server) adminGuestView(f store.Guest) adminGuest {
 		RateGridPerKWh:    f.RateGridPerKWh,
 		RateNightPerKWh:   f.RateNightPerKWh,
 		PriceSource:       f.PriceSourceOrDefault(),
+		DataSource:        f.DataSourceOrDefault(),
+		RFIDTags:          normalizeTags(f.RFIDTags),
 		CreatedAt:         f.CreatedAt,
 		LinkRegeneratedAt: f.LinkRegeneratedAt,
 		Link:              s.guestLink(f.ID),
@@ -196,12 +200,27 @@ type createGuestRequest struct {
 	RateNightPerKWh float64 `json:"rateNightPerKWh"`
 	// PriceSource is "own" (default when empty) or "evcc".
 	PriceSource string `json:"priceSource"`
+	// DataSource is "evcc" (default when empty) or "ocpp".
+	DataSource string   `json:"dataSource"`
+	RFIDTags   []string `json:"rfidTags"`
 	// PIN is optional: on create an empty value means "generate one".
 	PIN string `json:"pin"`
 }
 
 func validRates(b createGuestRequest) bool {
 	return b.RateSolarPerKWh >= 0 && b.RateGridPerKWh >= 0 && b.RateNightPerKWh >= 0
+}
+
+// dataSourceOf validates the requested data source; "" means "evcc".
+func dataSourceOf(w http.ResponseWriter, v string) (string, bool) {
+	switch v {
+	case "", store.DataSourceEVCC:
+		return store.DataSourceEVCC, true
+	case store.DataSourceOCPP:
+		return store.DataSourceOCPP, true
+	}
+	writeError(w, http.StatusBadRequest, "dataSource must be evcc or ocpp")
+	return "", false
 }
 
 // priceSourceOf validates the requested price source; "" means "own".
@@ -221,7 +240,11 @@ func (s *Server) handleAdminCreateGuest(w http.ResponseWriter, r *http.Request) 
 	if !decodeJSON(w, r, &body) {
 		return
 	}
-	if body.Name == "" || body.VehicleName == "" {
+	dataSource, ok := dataSourceOf(w, body.DataSource)
+	if !ok {
+		return
+	}
+	if body.Name == "" || (body.VehicleName == "" && dataSource == store.DataSourceEVCC) {
 		writeError(w, http.StatusBadRequest, "name and vehicleName are required")
 		return
 	}
@@ -253,6 +276,8 @@ func (s *Server) handleAdminCreateGuest(w http.ResponseWriter, r *http.Request) 
 		RateGridPerKWh:    body.RateGridPerKWh,
 		RateNightPerKWh:   body.RateNightPerKWh,
 		PriceSource:       source,
+		DataSource:        dataSource,
+		RFIDTags:          normalizeTags(body.RFIDTags),
 		CreatedAt:         time.Now(),
 		LinkRegeneratedAt: time.Now(),
 	}
@@ -260,6 +285,8 @@ func (s *Server) handleAdminCreateGuest(w http.ResponseWriter, r *http.Request) 
 		writeError(w, http.StatusInternalServerError, "internal error")
 		return
 	}
+
+	s.claimUnassignedSessions(guest)
 
 	writeJSON(w, http.StatusCreated, map[string]string{
 		"id":   guest.ID,
@@ -288,6 +315,10 @@ func (s *Server) handleAdminUpdateGuest(w http.ResponseWriter, r *http.Request) 
 	if !ok {
 		return
 	}
+	dataSource, ok := dataSourceOf(w, body.DataSource)
+	if !ok {
+		return
+	}
 	if body.Name != "" {
 		guest.Name = body.Name
 	}
@@ -298,11 +329,14 @@ func (s *Server) handleAdminUpdateGuest(w http.ResponseWriter, r *http.Request) 
 	guest.RateGridPerKWh = body.RateGridPerKWh
 	guest.RateNightPerKWh = body.RateNightPerKWh
 	guest.PriceSource = source
+	guest.DataSource = dataSource
+	guest.RFIDTags = normalizeTags(body.RFIDTags)
 
 	if err := s.store.UpdateGuest(guest); err != nil {
 		writeError(w, http.StatusInternalServerError, "internal error")
 		return
 	}
+	s.claimUnassignedSessions(guest)
 	writeJSON(w, http.StatusOK, s.adminGuestView(guest))
 }
 

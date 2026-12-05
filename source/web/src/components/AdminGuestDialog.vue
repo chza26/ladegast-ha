@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { deleteGuest, regenerateLink, resetPin, updateGuest } from '../lib/api'
-import type { Guest, PriceSource } from '../lib/types'
+import type { DataSource, Guest, PriceSource } from '../lib/types'
+import { formatTags, parseTags } from '../lib/tags'
 import AdminSettlements from './AdminSettlements.vue'
 import CopyButton from './CopyButton.vue'
 
@@ -19,6 +20,8 @@ const rateSolarPerKWh = ref(props.guest.rateSolarPerKWh)
 const rateGridPerKWh = ref(props.guest.rateGridPerKWh)
 const rateNightPerKWh = ref(props.guest.rateNightPerKWh ?? 0)
 const priceSource = ref<PriceSource>(props.guest.priceSource ?? 'own')
+const dataSource = ref<DataSource>(props.guest.dataSource ?? 'evcc')
+const rfidTags = ref(formatTags(props.guest.rfidTags))
 const message = ref('')
 const newPin = ref('')
 const error = ref('')
@@ -34,10 +37,12 @@ const dirty = computed(
     rateSolarPerKWh.value !== props.guest.rateSolarPerKWh ||
     rateGridPerKWh.value !== props.guest.rateGridPerKWh ||
     rateNightPerKWh.value !== (props.guest.rateNightPerKWh ?? 0) ||
-    priceSource.value !== (props.guest.priceSource ?? 'own'),
+    priceSource.value !== (props.guest.priceSource ?? 'own') ||
+    dataSource.value !== (props.guest.dataSource ?? 'evcc') ||
+    parseTags(rfidTags.value).join(',') !== (props.guest.rfidTags ?? []).join(','),
 )
 
-watch([name, vehicleName, rateSolarPerKWh, rateGridPerKWh, rateNightPerKWh, priceSource], () => (message.value = ''))
+watch([name, vehicleName, rateSolarPerKWh, rateGridPerKWh, rateNightPerKWh, priceSource, dataSource, rfidTags], () => (message.value = ''))
 
 function resetFeedback() {
   error.value = ''
@@ -54,7 +59,9 @@ async function save() {
       rateSolarPerKWh: rateSolarPerKWh.value,
       rateGridPerKWh: rateGridPerKWh.value,
       rateNightPerKWh: rateNightPerKWh.value,
-      priceSource: priceSource.value,
+      priceSource: dataSource.value === 'ocpp' ? 'own' : priceSource.value,
+      dataSource: dataSource.value,
+      rfidTags: dataSource.value === 'ocpp' ? parseTags(rfidTags.value) : (props.guest.rfidTags ?? []),
     })
     emit('updated', updated)
     message.value = 'Gespeichert.'
@@ -143,8 +150,19 @@ onUnmounted(() => {
               <input id="edit-name" ref="nameInput" v-model="name" aria-label="Name" required class="field" />
             </div>
             <div class="col-span-2 sm:col-span-1">
+              <label class="field-label" for="edit-datasource">Datenquelle</label>
+              <select id="edit-datasource" v-model="dataSource" aria-label="Datenquelle" class="field">
+                <option value="evcc">EVCC (Fahrzeug)</option>
+                <option value="ocpp">Wallbox über OCPP (RFID)</option>
+              </select>
+            </div>
+            <div v-if="dataSource === 'evcc'" class="col-span-2">
               <label class="field-label" for="edit-vehicle">Fahrzeug</label>
               <input id="edit-vehicle" v-model="vehicleName" aria-label="Fahrzeug" required class="field" />
+            </div>
+            <div v-else class="col-span-2">
+              <label class="field-label" for="edit-tags">RFID-Karte(n)</label>
+              <input id="edit-tags" v-model="rfidTags" aria-label="RFID-Karten" placeholder="mehrere mit Komma trennen" class="field font-mono" />
             </div>
             <div>
               <label class="field-label" for="edit-solar">Sonne (EUR/kWh)</label>
@@ -158,7 +176,7 @@ onUnmounted(() => {
               <label class="field-label" for="edit-night">Nachtstrom (EUR/kWh)</label>
               <input id="edit-night" v-model.number="rateNightPerKWh" aria-label="Preis Nachtstrom" type="number" step="0.01" min="0" class="field" />
             </div>
-            <div>
+            <div v-if="dataSource === 'evcc'">
               <label class="field-label" for="edit-source">Abrechnung</label>
               <select id="edit-source" v-model="priceSource" aria-label="Abrechnung" class="field">
                 <option value="own">Eigene Preise</option>

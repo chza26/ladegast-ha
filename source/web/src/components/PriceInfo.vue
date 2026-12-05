@@ -31,6 +31,9 @@ defineProps<{ guest: GuestInfo }>()
         <dd class="font-semibold">{{ formatEUR(guest.rateNightPerKWh ?? 0) }}<span class="text-xs font-normal text-gray-500 dark:text-gray-400"> / kWh</span></dd>
       </div>
     </dl>
-    <p v-if="guest.priceSource !== 'evcc'" class="mt-2 text-xs text-gray-500 dark:text-gray-400">Kosten = Sonnenstrom × Sonnenpreis + Netzstrom × Netzpreis.</p>
+    <p v-if="guest.dataSource === 'ocpp'" class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+      Kosten = Sonnenstrom × Sonnenpreis + Netzstrom × Netzpreis + Nachtstrom × Nachtpreis.
+    </p>
+    <p v-else-if="guest.priceSource !== 'evcc'" class="mt-2 text-xs text-gray-500 dark:text-gray-400">Kosten = Sonnenstrom × Sonnenpreis + Netzstrom × Netzpreis.</p>
   </section>
 </template>

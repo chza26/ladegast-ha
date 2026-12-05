@@ -26,7 +26,7 @@ const priceCell =
     @click="open = true"
   >
     <td :class="[cell, 'block pr-24 font-bold md:pr-3']">{{ guest.name }}</td>
-    <td :class="[cell, 'block pb-1 text-sm text-gray-400 md:text-base md:text-inherit']">{{ guest.vehicleName }}<span v-if="guest.priceSource === 'evcc'" class="ml-2 rounded bg-indigo-100 px-1.5 py-0.5 text-xs font-bold text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300" title="Abrechnung mit EVCC-Preis">EVCC-Preis</span></td>
+    <td :class="[cell, 'block pb-1 text-sm text-gray-400 md:text-base md:text-inherit']"><template v-if="guest.dataSource === 'ocpp'"><span class="rounded bg-sky-100 px-1.5 py-0.5 text-xs font-bold text-sky-700 dark:bg-sky-900/50 dark:text-sky-300" title="Ladevorgänge von der Wallbox (OCPP)">Wallbox</span><span class="ml-2 font-mono text-xs">{{ (guest.rfidTags ?? []).join(', ') || 'keine Karte' }}</span></template><template v-else>{{ guest.vehicleName }}</template><span v-if="guest.priceSource === 'evcc' && guest.dataSource !== 'ocpp'" class="ml-2 rounded bg-indigo-100 px-1.5 py-0.5 text-xs font-bold text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300" title="Abrechnung mit EVCC-Preis">EVCC-Preis</span></td>
     <td data-label="Sonne" :class="priceCell">{{ rate(guest.rateSolarPerKWh) }}</td>
     <td data-label="Netz" :class="priceCell">{{ rate(guest.rateGridPerKWh) }}</td>
     <td data-label="Nacht" :class="priceCell">{{ rate(guest.rateNightPerKWh ?? 0) }}</td>

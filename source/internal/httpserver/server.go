@@ -12,6 +12,7 @@ import (
 
 	"github.com/mafeko/ladegast/internal/config"
 	"github.com/mafeko/ladegast/internal/evcc"
+	"github.com/mafeko/ladegast/internal/ocpp"
 	"github.com/mafeko/ladegast/internal/store"
 )
 
@@ -23,6 +24,7 @@ type Server struct {
 	secret        []byte
 	secureCookies bool
 	battery       batteryCache
+	ocpp          *ocpp.Recorder
 }
 
 func New(cfg config.Config, st *store.Store, evccClient *evcc.Client, assets fs.FS) *Server {
@@ -42,6 +44,7 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	s.registerPublicRoutes(mux)
 	s.registerAdminRoutes(mux)
+	s.registerOCPPRoutes(mux)
 	if s.assets != nil {
 		s.registerFrontendRoutes(mux, s.assets)
 	}

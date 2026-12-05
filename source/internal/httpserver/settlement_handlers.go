@@ -42,7 +42,7 @@ func settlementsFor(guest store.Guest, sessions []evcc.Session) settlementsRespo
 	sts := append([]store.Settlement(nil), guest.Settlements...)
 	sort.Slice(sts, func(i, j int) bool { return sts[i].At.Before(sts[j].At) })
 
-	own := evcc.FilterByVehicle(sessions, guest.VehicleName)
+	own := sessions // already the guest's own sessions
 	between := func(from, to time.Time) evcc.Summary {
 		var in []evcc.Session
 		for _, sess := range own {
@@ -72,12 +72,12 @@ func settlementsFor(guest store.Guest, sessions []evcc.Session) settlementsRespo
 }
 
 func (s *Server) writeSettlements(w http.ResponseWriter, r *http.Request, guest store.Guest) {
-	sessions, err := s.evcc.Sessions(r.Context(), 0, 0)
+	own, err := s.guestSessions(r.Context(), guest, 0)
 	if err != nil {
 		writeEVCCError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, settlementsFor(guest, s.adjustSessions(r.Context(), evcc.FilterByVehicle(sessions, guest.VehicleName))))
+	writeJSON(w, http.StatusOK, settlementsFor(guest, own))
 }
 
 func (s *Server) handleGuestSettlements(w http.ResponseWriter, r *http.Request, guest store.Guest) {

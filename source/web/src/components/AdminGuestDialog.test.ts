@@ -56,6 +56,8 @@ describe('AdminGuestDialog', () => {
       vehicleName: 'vehicle_1',
       rateSolarPerKWh: 0.2,
       rateGridPerKWh: 0.35, rateNightPerKWh: 0.25, priceSource: 'own' as const,
+      dataSource: 'evcc',
+      rfidTags: [],
     })
     expect(wrapper.emitted('updated')).toEqual([[updated]])
     expect(wrapper.text()).toContain('Gespeichert.')

@@ -43,6 +43,8 @@ export LADEGAST_SESSION_SECRET="${SECRET}"
 export LADEGAST_DATA_DIR=/data
 # Seitenleisten-Panel (Ingress); nur der Supervisor darf diesen Port nutzen.
 export LADEGAST_INGRESS_ADDR=":8099"
+# Home-Assistant-API für die OCPP-Sensoren der Wallbox
+export LADEGAST_HA_TOKEN="${SUPERVISOR_TOKEN:-}"
 
 bashio::log.info "Ladegast startet auf Port $(bashio::config 'port'), Gast-Links: ${LADEGAST_PUBLIC_BASE_URL}"
 exec /usr/bin/ladegast

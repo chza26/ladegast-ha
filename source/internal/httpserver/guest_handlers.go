@@ -116,20 +116,22 @@ type guestInfo struct {
 	RateGridPerKWh  float64 `json:"rateGridPerKWh"`
 	RateNightPerKWh float64 `json:"rateNightPerKWh"`
 	PriceSource     string  `json:"priceSource"`
+	DataSource      string  `json:"dataSource"`
 }
 
-// pricingOf returns how the guest's sessions are priced.
+// pricingOf returns how the guest's sessions are priced. OCPP sessions
+// carry no EVCC price, so those guests always use their own rates.
 func pricingOf(g store.Guest) evcc.Pricing {
-	return evcc.Pricing{UseEVCC: g.UsesEVCCPrice(), RateSolarPerKWh: g.RateSolarPerKWh, RateGridPerKWh: g.RateGridPerKWh}
+	return evcc.Pricing{UseEVCC: g.UsesEVCCPrice() && !g.UsesOCPP(), RateSolarPerKWh: g.RateSolarPerKWh,
+		RateGridPerKWh: g.RateGridPerKWh, RateNightPerKWh: g.RateNightPerKWh}
 }
 
 func (s *Server) dashboardSummary(r *http.Request, guest store.Guest) (dashboard, error) {
 	now := time.Now()
-	sessions, err := s.evcc.Sessions(r.Context(), now.Year(), 0)
+	own, err := s.guestSessions(r.Context(), guest, now.Year())
 	if err != nil {
 		return dashboard{}, err
 	}
-	own := s.adjustSessions(r.Context(), evcc.FilterByVehicle(sessions, guest.VehicleName))
 
 	summarize := func(from time.Time) evcc.Summary {
 		var in []evcc.Session
@@ -143,7 +145,7 @@ func (s *Server) dashboardSummary(r *http.Request, guest store.Guest) (dashboard
 
 	return dashboard{
 		Guest: guestInfo{ID: guest.ID, Name: guest.Name, RateSolarPerKWh: guest.RateSolarPerKWh, RateGridPerKWh: guest.RateGridPerKWh,
-			RateNightPerKWh: guest.RateNightPerKWh, PriceSource: guest.PriceSourceOrDefault()},
+			RateNightPerKWh: guest.RateNightPerKWh, PriceSource: guest.PriceSourceOrDefault(), DataSource: guest.DataSourceOrDefault()},
 		Today:     summarize(startOfDay(now)),
 		ThisWeek:  summarize(startOfWeek(now)),
 		ThisMonth: summarize(startOfMonth(now)),
@@ -155,12 +157,11 @@ func (s *Server) dashboardSummary(r *http.Request, guest store.Guest) (dashboard
 // frontend caches it and filters by time range client-side, so the range
 // picker never triggers another EVCC call.
 func (s *Server) handleGuestSessions(w http.ResponseWriter, r *http.Request, guest store.Guest) {
-	sessions, err := s.evcc.Sessions(r.Context(), 0, 0)
+	own, err := s.guestSessions(r.Context(), guest, 0)
 	if err != nil {
 		writeEVCCError(w, err)
 		return
 	}
-	own := s.adjustSessions(r.Context(), evcc.FilterByVehicle(sessions, guest.VehicleName))
 	sort.Slice(own, func(i, j int) bool { return own[i].Created.After(own[j].Created) })
 
 	type sessionView struct {
@@ -169,6 +170,8 @@ func (s *Server) handleGuestSessions(w http.ResponseWriter, r *http.Request, gue
 		ChargedKWh float64   `json:"chargedKWh"`
 		SolarKWh   float64   `json:"solarKWh"`
 		GridKWh    float64   `json:"gridKWh"`
+		NightKWh   float64   `json:"nightKWh"`
+		Running    bool      `json:"running,omitempty"`
 		CostEUR    float64   `json:"costEUR"`
 	}
 	views := make([]sessionView, 0, len(own))
@@ -181,6 +184,8 @@ func (s *Server) handleGuestSessions(w http.ResponseWriter, r *http.Request, gue
 			ChargedKWh: sess.ChargedEnergy,
 			SolarKWh:   solar,
 			GridKWh:    grid,
+			NightKWh:   sess.NightKWh,
+			Running:    sess.Running,
 			CostEUR:    pricing.Cost(sess),
 		})
 	}

@@ -12,7 +12,7 @@ import (
 	bolt "go.etcd.io/bbolt"
 )
 
-var buckets = []string{bucketGuests, bucketAdmins, bucketRateLimit, bucketSettings}
+var buckets = []string{bucketGuests, bucketAdmins, bucketRateLimit, bucketSettings, bucketOCPPSessions, bucketOCPPActive}
 
 const (
 	bucketGuests    = "guests"

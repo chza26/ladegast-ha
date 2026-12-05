@@ -5,10 +5,15 @@ export type Mode = 'smart' | 'now'
 /** 'own' = Ladegast's solar/grid rates, 'evcc' = EVCC's session price. */
 export type PriceSource = 'own' | 'evcc'
 
+/** Where a guest's sessions come from: EVCC or the OCPP wallbox via Home Assistant. */
+export type DataSource = 'evcc' | 'ocpp'
+
 export interface Summary {
   chargedKWh: number
   solarKWh: number
   gridKWh: number
+  /** Part of gridKWh billed at the night rate (OCPP only). */
+  nightKWh?: number
   costEUR: number
 }
 
@@ -20,6 +25,7 @@ export interface GuestInfo {
   /** Night-time rate, shown for information only. */
   rateNightPerKWh: number
   priceSource: PriceSource
+  dataSource?: DataSource
 }
 
 export interface Dashboard {
@@ -36,6 +42,10 @@ export interface SessionView {
   chargedKWh: number
   solarKWh: number
   gridKWh: number
+  /** Part of gridKWh charged in the night window (OCPP only). */
+  nightKWh?: number
+  /** Session still in progress (OCPP only). */
+  running?: boolean
   costEUR: number
 }
 
@@ -51,6 +61,8 @@ export interface Guest {
   rateGridPerKWh: number
   rateNightPerKWh: number
   priceSource: PriceSource
+  dataSource?: DataSource
+  rfidTags?: string[]
   createdAt: string
   linkRegeneratedAt: string
   link: string
@@ -63,6 +75,8 @@ export interface CreateGuestInput {
   rateGridPerKWh: number
   rateNightPerKWh: number
   priceSource: PriceSource
+  dataSource?: DataSource
+  rfidTags?: string[]
   /** Optional chosen PIN (4-12 digits); the server generates one if omitted. */
   pin?: string
 }
@@ -120,4 +134,52 @@ export interface Settings {
 export interface SettingsInput {
   batteryMinSoc: number
   influx: Omit<InfluxSettings, 'tokenSet'> & { token?: string }
+}
+
+/** Live charging state of a guest (OCPP only). */
+export interface Live {
+  charging: boolean
+  since?: string
+  kWh: number
+  powerKW: number
+  costEUR: number
+}
+
+export interface OCPPSettings {
+  enabled: boolean
+  /** Entity prefix of the charger, e.g. "charger" for sensor.charger_status. */
+  device: string
+  connectors: number[]
+  gridPowerEntity: string
+  gridPowerExportPositive: boolean
+  nightStart: string
+  nightEnd: string
+}
+
+export interface OCPPStatus {
+  available: boolean
+  status: {
+    enabled: boolean
+    lastPoll: string
+    lastError: string
+    chargerStatus: string
+    lastIdTag: string
+    gridPowerKW: number | null
+  }
+  active: { connector: number; idTag: string; guestName: string; since: string; kWh: number; powerKW: number }[]
+  knownTags: string[]
+}
+
+export interface OCPPSession {
+  id: string
+  connector: number
+  txId: string
+  idTag: string
+  guestId: string
+  guestName: string
+  start: string
+  end: string
+  kWh: number
+  solarKWh: number
+  gridNightKWh: number
 }

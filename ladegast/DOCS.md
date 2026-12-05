@@ -49,6 +49,27 @@ Hinweis: Über `http://` (ohne „s“) werden PIN und Daten unverschlüsselt
 übertragen. Für HTTPS kann später ein Reverse-Proxy (z. B. NGINX-Add-on mit
 Let's-Encrypt-Zertifikat) davorgesetzt werden.
 
+## Wallbox direkt über OCPP (ohne EVCC)
+
+Läuft die Wallbox über die OCPP-Integration in Home Assistant, kann Ladegast
+die Ladevorgänge selbst erfassen:
+
+1. Seitenleiste **Ladegast** → **Wallbox (OCPP)** aufklappen, „Ladevorgänge über
+   OCPP erfassen“ anhaken, Gerätename eintragen (Teil zwischen `sensor.` und
+   `_status`, z. B. `charger`), Anschlüsse wählen, speichern.
+2. Optional **Netzbezug-Sensor** eintragen (Leistung in W/kW, z. B. vom
+   Stromzähler). Ladegast teilt jede Ladung damit in Sonne und Netz auf. Ohne
+   Sensor zählt alles als Netzstrom.
+3. **Nachtstrom-Zeiten** einstellen (z. B. 22:00–06:00). Netzstrom in diesem
+   Fenster wird mit dem Nachtpreis des Gastes abgerechnet.
+4. Beim Gast **Datenquelle „Wallbox (OCPP)“** wählen und seine **RFID-Karte(n)**
+   eintragen. Zuletzt benutzte Karten werden als Vorschlag angeboten.
+
+Erfasst werden nur Ladevorgänge ab dem Einschalten. Ladungen mit einer
+unbekannten Karte erscheinen im Admin-Bereich unter **Nicht zugeordnete
+Ladevorgänge** und können dort einem Gast zugewiesen werden. Gäste sehen
+während einer Ladung eine Live-Karte mit Leistung, Menge und bisherigen Kosten.
+
 ## Datensicherung
 
 Bei jedem Start legt das Add-on eine Kopie der Datenbank unter

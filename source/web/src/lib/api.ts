@@ -8,6 +8,10 @@ import type {
   Dashboard,
   Guest,
   GuestStatus,
+  Live,
+  OCPPSession,
+  OCPPSettings,
+  OCPPStatus,
   Mode,
   RegeneratedLink,
   SessionView,
@@ -51,6 +55,10 @@ const ERROR_MESSAGES: Record<string, string> = {
   'influx url, org, bucket and token are required for a battery minimum':
     'Für den Batterie-Mindeststand sind InfluxDB-URL, Organisation, Bucket und Token nötig.',
   'could not query InfluxDB with these settings': 'InfluxDB-Abfrage fehlgeschlagen. URL, Organisation, Bucket und Token prüfen.',
+  'dataSource must be evcc or ocpp': 'Ungültige Datenquelle.',
+  'invalid night window': 'Ungültige Nachtzeit (HH:MM, Beginn und Ende angeben).',
+  'connectors must be between 1 and 10': 'Ungültiger Anschluss.',
+  'session not found': 'Ladevorgang nicht gefunden.',
   'internal error': 'Interner Fehler.',
 }
 
@@ -172,4 +180,32 @@ export function getSettings(): Promise<Settings> {
 
 export function updateSettings(input: SettingsInput): Promise<Settings> {
   return request('PUT', `${ADMIN_PREFIX}/settings`, input)
+}
+
+export function getLive(uuid: string): Promise<Live> {
+  return request('GET', `${PUBLIC_PREFIX}/l/${uuid}/live`)
+}
+
+export function viewAsLive(id: string): Promise<Live> {
+  return request('GET', `${ADMIN_PREFIX}/guests/${id}/view-as/live`)
+}
+
+export function getOCPPSettings(): Promise<OCPPSettings> {
+  return request('GET', `${ADMIN_PREFIX}/ocpp/settings`)
+}
+
+export function updateOCPPSettings(input: OCPPSettings): Promise<OCPPSettings> {
+  return request('PUT', `${ADMIN_PREFIX}/ocpp/settings`, input)
+}
+
+export function getOCPPStatus(): Promise<OCPPStatus> {
+  return request('GET', `${ADMIN_PREFIX}/ocpp/status`)
+}
+
+export function listOCPPSessions(unassignedOnly = false): Promise<OCPPSession[]> {
+  return request('GET', `${ADMIN_PREFIX}/ocpp/sessions${unassignedOnly ? '?unassigned=1' : ''}`)
+}
+
+export function assignOCPPSession(sessionId: string, guestId: string): Promise<OCPPSession> {
+  return request('PUT', `${ADMIN_PREFIX}/ocpp/sessions/${encodeURIComponent(sessionId)}/guest`, { guestId })
 }

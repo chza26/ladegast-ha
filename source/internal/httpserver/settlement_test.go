@@ -26,7 +26,6 @@ func TestSettlementsFor_SumsBetweenSettlements(t *testing.T) {
 	}
 	got := settlementsFor(guest, []evcc.Session{
 		sess(5, 10), sess(15, 20), sess(25, 4),
-		{Created: day(5), Vehicle: "other", ChargedEnergy: 99, SolarPercentage: &pct},
 	})
 
 	if len(got.Settlements) != 2 || got.Settlements[0].ID != "a" || got.Settlements[1].ID != "b" {

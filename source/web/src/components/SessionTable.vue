@@ -20,7 +20,12 @@ const rows = computed<Row[]>(() => {
   return all.sort((a, b) => ms(b) - ms(a) || (a.kind === 'settlement' ? -1 : 1) - (b.kind === 'settlement' ? -1 : 1))
 })
 
+// The night column only appears when some session has night energy (OCPP).
+const hasNight = computed(() => props.sessions.some((s) => (s.nightKWh ?? 0) > 0))
+const cols = computed(() => (hasNight.value ? 6 : 5))
+
 const total = computed(() => ({
+  nightKWh: props.sessions.reduce((a, s) => a + (s.nightKWh ?? 0), 0),
   chargedKWh: props.sessions.reduce((a, s) => a + s.chargedKWh, 0),
   solarKWh: props.sessions.reduce((a, s) => a + s.solarKWh, 0),
   gridKWh: props.sessions.reduce((a, s) => a + s.gridKWh, 0),
@@ -60,6 +65,9 @@ const td = 'px-0.5 py-2 text-right whitespace-nowrap tabular-nums sm:px-3'
         <th :class="th" title="Netz (kWh)" aria-label="Netz (kWh)">
           <IconPlug class="ml-auto" />
         </th>
+        <th v-if="hasNight" :class="th" title="davon Nachtstrom (kWh)" aria-label="davon Nachtstrom (kWh)">
+          <span class="text-sm leading-4" aria-hidden="true">🌙</span>
+        </th>
         <th :class="th" title="Kosten" aria-label="Kosten"><span class="text-base leading-4" data-icon="euro" aria-hidden="true">€</span></th>
       </tr>
     </thead>
@@ -74,7 +82,7 @@ const td = 'px-0.5 py-2 text-right whitespace-nowrap tabular-nums sm:px-3'
             <span class="sm:hidden">{{ formatShort(r.st.at) }}</span>
             <span class="hidden sm:inline">{{ formatDateTime(r.st.at) }}</span>
           </td>
-          <td colspan="3" class="px-0.5 py-2 text-right sm:px-3">
+          <td :colspan="cols - 2" class="px-0.5 py-2 text-right sm:px-3">
             Abrechnung · {{ num(r.st.chargedKWh) }}<span class="ml-0.5 text-[9px] font-normal sm:text-[10px]">kWh</span>
           </td>
           <td :class="td">{{ eur(r.st.amountEUR) }}<span class="hidden sm:inline"> €</span></td>
@@ -83,15 +91,17 @@ const td = 'px-0.5 py-2 text-right whitespace-nowrap tabular-nums sm:px-3'
           <td class="px-0.5 py-2 whitespace-nowrap sm:px-3">
             <span class="sm:hidden">{{ formatShort(r.s.created) }}</span>
             <span class="hidden sm:inline">{{ formatDateTime(r.s.created) }}</span>
+            <span v-if="r.s.running" data-testid="running" class="ml-1 rounded bg-emerald-100 px-1 text-[9px] font-bold text-emerald-700 uppercase sm:text-[10px] dark:bg-emerald-900/50 dark:text-emerald-300">läuft</span>
           </td>
           <td :class="td">{{ num(r.s.chargedKWh) }}<span class="ml-0.5 text-[9px] font-normal sm:text-[10px] text-gray-500 dark:text-gray-400">kWh</span></td>
           <td :class="td">{{ num(r.s.solarKWh) }}<span class="ml-0.5 text-[9px] font-normal sm:text-[10px] text-gray-500 dark:text-gray-400">kWh</span></td>
           <td :class="td">{{ num(r.s.gridKWh) }}<span class="ml-0.5 text-[9px] font-normal sm:text-[10px] text-gray-500 dark:text-gray-400">kWh</span></td>
+          <td v-if="hasNight" :class="td">{{ num(r.s.nightKWh ?? 0) }}<span class="ml-0.5 text-[9px] font-normal sm:text-[10px] text-gray-500 dark:text-gray-400">kWh</span></td>
           <td :class="td">{{ eur(r.s.costEUR) }}<span class="hidden sm:inline"> €</span></td>
         </tr>
       </template>
       <tr v-if="rows.length === 0">
-        <td colspan="5" class="px-3 py-6 text-center text-gray-500 dark:text-gray-400">Keine Ladevorgänge</td>
+        <td :colspan="cols" class="px-3 py-6 text-center text-gray-500 dark:text-gray-400">Keine Ladevorgänge</td>
       </tr>
     </tbody>
     <tfoot v-if="sessions.length > 0">
@@ -100,6 +110,7 @@ const td = 'px-0.5 py-2 text-right whitespace-nowrap tabular-nums sm:px-3'
         <td :class="td">{{ num(total.chargedKWh) }}<span class="ml-0.5 text-[9px] font-normal sm:text-[10px] text-gray-500 dark:text-gray-400">kWh</span></td>
         <td :class="td">{{ num(total.solarKWh) }}<span class="ml-0.5 text-[9px] font-normal sm:text-[10px] text-gray-500 dark:text-gray-400">kWh</span></td>
         <td :class="td">{{ num(total.gridKWh) }}<span class="ml-0.5 text-[9px] font-normal sm:text-[10px] text-gray-500 dark:text-gray-400">kWh</span></td>
+        <td v-if="hasNight" :class="td">{{ num(total.nightKWh) }}<span class="ml-0.5 text-[9px] font-normal sm:text-[10px] text-gray-500 dark:text-gray-400">kWh</span></td>
         <td :class="td">{{ eur(total.costEUR) }}<span class="hidden sm:inline"> €</span></td>
       </tr>
     </tfoot>

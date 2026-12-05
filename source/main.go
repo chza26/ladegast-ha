@@ -1,12 +1,19 @@
 package main
 
 import (
+	"context"
 	"log"
 	"net/http"
+	"os"
+	"strings"
+	"time"
+	_ "time/tzdata" // local time (night tariff) also in minimal containers
 
 	"github.com/mafeko/ladegast/internal/config"
 	"github.com/mafeko/ladegast/internal/evcc"
+	"github.com/mafeko/ladegast/internal/hass"
 	"github.com/mafeko/ladegast/internal/httpserver"
+	"github.com/mafeko/ladegast/internal/ocpp"
 	"github.com/mafeko/ladegast/internal/store"
 	"github.com/mafeko/ladegast/internal/webui"
 )
@@ -38,6 +45,19 @@ func main() {
 
 	evccClient := evcc.NewClient(cfg.EVCCBaseURL, cfg.EVCCAPIKey)
 	srv := httpserver.New(cfg, st, evccClient, assets)
+
+	// OCPP via Home Assistant: only when the HA API is available (inside the
+	// add-on). Whether it records anything is switched in the admin area.
+	if token := os.Getenv("LADEGAST_HA_TOKEN"); token != "" {
+		urls := strings.Split(os.Getenv("LADEGAST_HA_URL"), ",")
+		if len(urls) == 1 && urls[0] == "" {
+			urls = []string{"http://supervisor/core/api", "http://172.30.32.2/core/api"}
+		}
+		rec := ocpp.NewRecorder(st, hass.New(token, urls...))
+		srv.SetOCPP(rec)
+		go rec.Run(context.Background(), 15*time.Second)
+		log.Printf("ocpp: Home-Assistant-Anbindung bereit")
+	}
 
 	if cfg.IngressAddr != "" {
 		go func() {

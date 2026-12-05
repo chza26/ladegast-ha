@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	bolt "go.etcd.io/bbolt"
@@ -20,12 +21,18 @@ type Guest struct {
 	PINHash         string  `json:"pinHash"`
 	RateSolarPerKWh float64 `json:"rateSolarPerKWh"`
 	RateGridPerKWh  float64 `json:"rateGridPerKWh"`
-	// RateNightPerKWh is the night-time grid rate. It is shown to the guest
-	// for information only and not used in any cost calculation.
+	// RateNightPerKWh is the night-time grid rate. For EVCC guests it is
+	// shown for information only; for OCPP guests grid energy charged in the
+	// night window is billed with it.
 	RateNightPerKWh float64 `json:"rateNightPerKWh"`
 	// PriceSource is "evcc" to bill EVCC's own session price, or "own"
 	// (also the empty value of older records) for the solar/grid rates.
-	PriceSource       string       `json:"priceSource,omitempty"`
+	PriceSource string `json:"priceSource,omitempty"`
+	// DataSource is "ocpp" when the guest's sessions come from the OCPP
+	// wallbox (matched by RFID card), otherwise ("" or "evcc") from EVCC.
+	DataSource string `json:"dataSource,omitempty"`
+	// RFIDTags are the OCPP id tags (RFID cards) that belong to the guest.
+	RFIDTags          []string     `json:"rfidTags,omitempty"`
 	CreatedAt         time.Time    `json:"createdAt"`
 	LinkRegeneratedAt time.Time    `json:"linkRegeneratedAt"`
 	Settlements       []Settlement `json:"settlements,omitempty"`
@@ -35,6 +42,32 @@ const (
 	PriceSourceOwn  = "own"
 	PriceSourceEVCC = "evcc"
 )
+
+const (
+	DataSourceEVCC = "evcc"
+	DataSourceOCPP = "ocpp"
+)
+
+// UsesOCPP reports whether the guest's sessions come from the OCPP wallbox.
+func (g Guest) UsesOCPP() bool { return g.DataSource == DataSourceOCPP }
+
+// DataSourceOrDefault returns the guest's data source, "evcc" if unset.
+func (g Guest) DataSourceOrDefault() string {
+	if g.UsesOCPP() {
+		return DataSourceOCPP
+	}
+	return DataSourceEVCC
+}
+
+// HasTag reports whether tag is one of the guest's RFID cards (case-insensitive).
+func (g Guest) HasTag(tag string) bool {
+	for _, t := range g.RFIDTags {
+		if tag != "" && strings.EqualFold(t, tag) {
+			return true
+		}
+	}
+	return false
+}
 
 // UsesEVCCPrice reports whether the guest is billed with EVCC's session price.
 func (g Guest) UsesEVCCPrice() bool { return g.PriceSource == PriceSourceEVCC }

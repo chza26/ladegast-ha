@@ -28,3 +28,15 @@ func TestPricingCost(t *testing.T) {
 		t.Errorf("evcc cost without any price = %v, want 0", got)
 	}
 }
+
+func TestPricingCost_NightPartOfGrid(t *testing.T) {
+	pct := 20.0
+	s := Session{ChargedEnergy: 10, SolarPercentage: &pct, NightKWh: 5} // 2 solar, 3 day grid, 5 night
+	p := Pricing{RateSolarPerKWh: 0.1, RateGridPerKWh: 0.4, RateNightPerKWh: 0.2}
+	if got, want := p.Cost(s), 2*0.1+3*0.4+5*0.2; math.Abs(got-want) > 1e-9 {
+		t.Errorf("cost = %v, want %v", got, want)
+	}
+	if sum := Summarize([]Session{s}, p); sum.NightKWh != 5 {
+		t.Errorf("summary night = %v, want 5", sum.NightKWh)
+	}
+}

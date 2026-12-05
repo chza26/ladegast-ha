@@ -23,6 +23,8 @@ describe('AdminGuestForm', () => {
       vehicleName: 'vehicle_1',
       rateSolarPerKWh: 0.1,
       rateGridPerKWh: 0.35, rateNightPerKWh: 0.25, priceSource: 'own' as const,
+      dataSource: 'evcc',
+      rfidTags: [],
     })
     expect(wrapper.emitted('created')).toEqual([[created]])
     expect((wrapper.find('#name').element as HTMLInputElement).value).toBe('')
@@ -71,5 +73,31 @@ describe('AdminGuestForm vehicle suggestions', () => {
     await new Promise((resolve) => setTimeout(resolve, 0))
 
     expect(wrapper.findAll('#vehicleSuggestions option')).toHaveLength(0)
+  })
+})
+
+describe('AdminGuestForm OCPP guest', () => {
+  it('sends RFID cards and own prices; hides vehicle and EVCC price', async () => {
+    vi.mocked(api.createGuest).mockResolvedValue({ id: '1', pin: '1', link: 'x' })
+    vi.mocked(api.getOCPPStatus).mockResolvedValue({
+      available: true,
+      status: { enabled: true, lastPoll: '', lastError: '', chargerStatus: 'Available', lastIdTag: '0482969A451691', gridPowerKW: null },
+      active: [],
+      knownTags: ['0482969A451691'],
+    })
+    const wrapper = mount(AdminGuestForm)
+    await flushMicrotasks()
+    await wrapper.find('#dataSource').setValue('ocpp')
+    expect(wrapper.find('#vehicleName').exists()).toBe(false)
+    expect(wrapper.find('#priceSource').exists()).toBe(false)
+    expect(wrapper.findAll('#tagSuggestions option').map((o) => o.attributes('value'))).toEqual(['0482969A451691'])
+
+    await wrapper.find('#name').setValue('Anna')
+    await wrapper.find('#rfidTags').setValue('0482969A451691, AB12')
+    await wrapper.find('form').trigger('submit.prevent')
+    await flushMicrotasks()
+    expect(api.createGuest).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'Anna', dataSource: 'ocpp', rfidTags: ['0482969A451691', 'AB12'], priceSource: 'own' }),
+    )
   })
 })

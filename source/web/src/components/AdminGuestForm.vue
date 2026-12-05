@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { createGuest, listVehicles } from '../lib/api'
-import type { CreatedGuest, PriceSource } from '../lib/types'
+import { createGuest, getOCPPStatus, listVehicles } from '../lib/api'
+import { parseTags } from '../lib/tags'
+import type { CreatedGuest, DataSource, PriceSource } from '../lib/types'
 
 const emit = defineEmits<{ created: [guest: CreatedGuest]; cancel: [] }>()
 
@@ -11,6 +12,9 @@ const rateSolarPerKWh = ref(0.1)
 const rateGridPerKWh = ref(0.35)
 const rateNightPerKWh = ref(0.25)
 const priceSource = ref<PriceSource>('own')
+const dataSource = ref<DataSource>('evcc')
+const rfidTags = ref('')
+const knownTags = ref<string[]>([])
 const pin = ref('')
 const error = ref('')
 const submitting = ref(false)
@@ -23,7 +27,17 @@ async function loadVehicles() {
     vehicles.value = [] // suggestions are optional; free text still works
   }
 }
-onMounted(loadVehicles)
+async function loadTags() {
+  try {
+    knownTags.value = (await getOCPPStatus())?.knownTags ?? []
+  } catch {
+    knownTags.value = [] // only suggestions
+  }
+}
+onMounted(() => {
+  void loadVehicles()
+  void loadTags()
+})
 
 async function onSubmit() {
   error.value = ''
@@ -35,13 +49,16 @@ async function onSubmit() {
       rateSolarPerKWh: rateSolarPerKWh.value,
       rateGridPerKWh: rateGridPerKWh.value,
       rateNightPerKWh: rateNightPerKWh.value,
-      priceSource: priceSource.value,
+      priceSource: dataSource.value === 'ocpp' ? 'own' : priceSource.value,
+      dataSource: dataSource.value,
+      rfidTags: dataSource.value === 'ocpp' ? parseTags(rfidTags.value) : [],
       pin: pin.value || undefined,
     })
     emit('created', created)
     void loadVehicles()
     name.value = ''
     vehicleName.value = ''
+    rfidTags.value = ''
     pin.value = ''
   } catch (e) {
     error.value = e instanceof Error ? e.message : 'Anlegen fehlgeschlagen'
@@ -64,6 +81,28 @@ async function onSubmit() {
         />
       </div>
       <div>
+        <label for="dataSource" class="field-label">Datenquelle</label>
+        <select id="dataSource" v-model="dataSource" class="field">
+          <option value="evcc">EVCC (Fahrzeug)</option>
+          <option value="ocpp">Wallbox über OCPP (RFID-Karte)</option>
+        </select>
+      </div>
+      <div v-if="dataSource === 'ocpp'" class="sm:col-span-2">
+        <label for="rfidTags" class="field-label">RFID-Karte(n)</label>
+        <input
+          id="rfidTags"
+          v-model="rfidTags"
+          list="tagSuggestions"
+          autocomplete="off"
+          placeholder="z. B. 0482969A451691 – mehrere mit Komma trennen"
+          class="field font-mono"
+        />
+        <datalist id="tagSuggestions">
+          <option v-for="t in knownTags" :key="t" :value="t" />
+        </datalist>
+        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Vorschläge: zuletzt an der Wallbox benutzte Karten.</p>
+      </div>
+      <div v-if="dataSource === 'evcc'">
         <label for="vehicleName" class="field-label">EVCC-Fahrzeugname</label>
         <input
           id="vehicleName"
@@ -77,7 +116,7 @@ async function onSubmit() {
           <option v-for="v in vehicles" :key="v" :value="v" />
         </datalist>
       </div>
-      <div class="sm:col-span-2">
+      <div v-if="dataSource === 'evcc'" class="sm:col-span-2">
         <label for="priceSource" class="field-label">Abrechnung</label>
         <select id="priceSource" v-model="priceSource" class="field">
           <option value="own">Eigene Preise (Sonne / Netz)</option>

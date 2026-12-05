@@ -8,6 +8,7 @@ type Summary struct {
 	ChargedKWh float64 `json:"chargedKWh"`
 	SolarKWh   float64 `json:"solarKWh"`
 	GridKWh    float64 `json:"gridKWh"`
+	NightKWh   float64 `json:"nightKWh"` // part of GridKWh billed at the night rate
 	CostEUR    float64 `json:"costEUR"`
 }
 
@@ -29,6 +30,7 @@ type Pricing struct {
 	UseEVCC         bool
 	RateSolarPerKWh float64
 	RateGridPerKWh  float64
+	RateNightPerKWh float64
 }
 
 // Cost returns the price of one session under p.
@@ -36,7 +38,8 @@ func (p Pricing) Cost(s Session) float64 {
 	if p.UseEVCC {
 		return s.EVCCCost()
 	}
-	return s.SolarKWh()*p.RateSolarPerKWh + s.GridKWh()*p.RateGridPerKWh
+	night := s.NightKWh
+	return s.SolarKWh()*p.RateSolarPerKWh + (s.GridKWh()-night)*p.RateGridPerKWh + night*p.RateNightPerKWh
 }
 
 // Summarize totals charged/solar/grid energy and cost for sessions.
@@ -46,6 +49,7 @@ func Summarize(sessions []Session, p Pricing) Summary {
 		sum.ChargedKWh += s.ChargedEnergy
 		sum.SolarKWh += s.SolarKWh()
 		sum.GridKWh += s.GridKWh()
+		sum.NightKWh += s.NightKWh
 		sum.CostEUR += p.Cost(s)
 	}
 	return sum

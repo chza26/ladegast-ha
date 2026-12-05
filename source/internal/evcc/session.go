@@ -18,6 +18,12 @@ type Session struct {
 	// session EVCC updates them live.
 	Price       *float64 `json:"price"`
 	PricePerKWh *float64 `json:"pricePerKWh"`
+
+	// NightKWh is the part of the grid energy charged inside the night
+	// tariff window. Only known for sessions recorded via OCPP.
+	NightKWh float64 `json:"-"`
+	// Running marks a session still in progress (OCPP only).
+	Running bool `json:"-"`
 }
 
 // EVCCCost returns the session's cost as calculated by EVCC: Price if set,
