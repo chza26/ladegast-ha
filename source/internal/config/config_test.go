@@ -127,3 +127,13 @@ func TestLoad_ReadsFromOSEnv(t *testing.T) {
 		t.Errorf("EVCCBaseURL = %q, want https://evcc.example.com", cfg.EVCCBaseURL)
 	}
 }
+
+func TestLoad_EVCCAndPublicURLOptional(t *testing.T) {
+	cfg, err := load(getenvFrom(map[string]string{"LADEGAST_SESSION_SECRET": "secret"}))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if cfg.EVCCBaseURL != "http://127.0.0.1:7070" || cfg.EVCCAPIKey != "" || cfg.PublicBaseURL != "" {
+		t.Errorf("cfg = %+v, want EVCC default URL, no key, no public URL", cfg)
+	}
+}

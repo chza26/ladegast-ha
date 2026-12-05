@@ -28,13 +28,15 @@ eigenen Ladevorgänge und Kosten – ohne Zugriff auf EVCC.
 
 ## Konfiguration
 
+Alle Angaben sind optional – das Add-on startet auch ganz ohne Einstellungen.
+
 | Option | Bedeutung |
 |---|---|
 | `port` | Port, auf dem Ladegast läuft (Standard 8080) |
-| `public_base_url` | Adresse, unter der Gäste Ladegast von außen erreichen; damit beginnen die Gast-Links |
-| `evcc_base_url` | Adresse von EVCC. Beim EVCC-Add-on meist `http://127.0.0.1:7070` |
-| `evcc_api_key` | API-Key von EVCC (`evcc_...`), siehe EVCC-Doku „REST API“ |
-| `admin_username` / `admin_password` | Admin-Zugang, wird nur beim **ersten** Start übernommen |
+| `public_base_url` | Adresse, unter der Gäste Ladegast von außen erreichen; damit beginnen die Gast-Links. Leer: `http://<IP des Home Assistant>:8080` (nur im Heimnetz erreichbar) |
+| `evcc_base_url` | Adresse von EVCC. Leer: `http://127.0.0.1:7070`. Ohne EVCC (nur Wallbox über OCPP) einfach leer lassen |
+| `evcc_api_key` | API-Key von EVCC (`evcc_...`), nur nötig, wenn EVCC einen verlangt |
+| `admin_username` / `admin_password` | Admin-Anmeldung im Browser, wird nur beim **ersten** Start übernommen. Leer: Admin nur über die Seitenleiste von Home Assistant |
 | `session_secret` | leer lassen – wird automatisch erzeugt und gespeichert |
 | `admin_allow_remote` | `false` lassen: Admin-Bereich nur aus dem Heimnetz |
 

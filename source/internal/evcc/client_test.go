@@ -158,3 +158,16 @@ func TestSetVehicleMode_EscapesVehicleName(t *testing.T) {
 		t.Errorf("path = %q, want %q", gotPath, want)
 	}
 }
+
+func TestSessions_NoAPIKeyNoAuthHeader(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if h := r.Header.Get("Authorization"); h != "" {
+			t.Errorf("Authorization = %q, want none", h)
+		}
+		_, _ = w.Write([]byte(`[]`))
+	}))
+	defer srv.Close()
+	if _, err := NewClient(srv.URL, "").Sessions(context.Background(), 0, 0); err != nil {
+		t.Fatal(err)
+	}
+}

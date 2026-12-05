@@ -56,15 +56,17 @@ func load(getenv func(string) string) (Config, error) {
 
 	cfg := Config{
 		ListenAddr:       withDefault(getenv("LADEGAST_LISTEN_ADDR"), ":8080"),
-		PublicBaseURL:    required("LADEGAST_PUBLIC_BASE_URL"),
+		PublicBaseURL:    strings.TrimRight(getenv("LADEGAST_PUBLIC_BASE_URL"), "/"),
 		PublicPathPrefix: normalizePrefix(withDefault(getenv("LADEGAST_PUBLIC_PATH_PREFIX"), "/public")),
 		AdminPathPrefix:  normalizePrefix(withDefault(getenv("LADEGAST_ADMIN_PATH_PREFIX"), "/admin")),
 		DataDir:          withDefault(getenv("LADEGAST_DATA_DIR"), "./data"),
 
 		SessionSecret: required("LADEGAST_SESSION_SECRET"),
 
-		EVCCBaseURL: required("LADEGAST_EVCC_BASE_URL"),
-		EVCCAPIKey:  required("LADEGAST_EVCC_API_KEY"),
+		// EVCC is optional: without it only OCPP guests work. The API key is
+		// only needed when EVCC has authentication enabled.
+		EVCCBaseURL: withDefault(getenv("LADEGAST_EVCC_BASE_URL"), "http://127.0.0.1:7070"),
+		EVCCAPIKey:  getenv("LADEGAST_EVCC_API_KEY"),
 
 		IngressAddr: getenv("LADEGAST_INGRESS_ADDR"),
 

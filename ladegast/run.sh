@@ -32,13 +32,34 @@ if [ -z "${SECRET}" ] || [ "${SECRET}" = "null" ]; then
     SECRET="$(cat /data/session_secret)"
 fi
 
-export LADEGAST_LISTEN_ADDR=":$(bashio::config 'port')"
-export LADEGAST_PUBLIC_BASE_URL="$(bashio::config 'public_base_url')"
-export LADEGAST_EVCC_BASE_URL="$(bashio::config 'evcc_base_url')"
-export LADEGAST_EVCC_API_KEY="$(bashio::config 'evcc_api_key')"
-export LADEGAST_ADMIN_USERNAME="$(bashio::config 'admin_username')"
-export LADEGAST_ADMIN_PASSWORD="$(bashio::config 'admin_password')"
-export LADEGAST_ADMIN_ALLOW_REMOTE="$(bashio::config 'admin_allow_remote')"
+# Alle Optionen sind optional; leere Felder bekommen sinnvolle Vorgaben.
+opt() {
+    local v
+    v="$(bashio::config "$1")"
+    if [ -z "${v}" ] || [ "${v}" = "null" ]; then v="${2:-}"; fi
+    printf '%s' "${v}"
+}
+
+PORT="$(opt port 8080)"
+PUBLIC_URL="$(opt public_base_url)"
+if [ -z "${PUBLIC_URL}" ]; then
+    # Vorgabe: IP-Adresse des Home Assistant im Heimnetz
+    IP="$(bashio::network.ipv4_address 2>/dev/null | head -n1 | cut -d/ -f1 || true)"
+    [ -n "${IP}" ] && PUBLIC_URL="http://${IP}:${PORT}"
+fi
+ADMIN_PASSWORD="$(opt admin_password)"
+
+export LADEGAST_LISTEN_ADDR=":${PORT}"
+export LADEGAST_PUBLIC_BASE_URL="${PUBLIC_URL}"
+export LADEGAST_EVCC_BASE_URL="$(opt evcc_base_url 'http://127.0.0.1:7070')"
+export LADEGAST_EVCC_API_KEY="$(opt evcc_api_key)"
+if [ -n "${ADMIN_PASSWORD}" ]; then
+    # Admin-Anmeldung im Browser nur, wenn ein Passwort gesetzt ist –
+    # über die Seitenleiste von Home Assistant geht es immer.
+    export LADEGAST_ADMIN_USERNAME="$(opt admin_username admin)"
+    export LADEGAST_ADMIN_PASSWORD="${ADMIN_PASSWORD}"
+fi
+export LADEGAST_ADMIN_ALLOW_REMOTE="$(opt admin_allow_remote false)"
 export LADEGAST_SESSION_SECRET="${SECRET}"
 export LADEGAST_DATA_DIR=/data
 # Seitenleisten-Panel (Ingress); nur der Supervisor darf diesen Port nutzen.
@@ -46,5 +67,5 @@ export LADEGAST_INGRESS_ADDR=":8099"
 # Home-Assistant-API für die OCPP-Sensoren der Wallbox
 export LADEGAST_HA_TOKEN="${SUPERVISOR_TOKEN:-}"
 
-bashio::log.info "Ladegast startet auf Port $(bashio::config 'port'), Gast-Links: ${LADEGAST_PUBLIC_BASE_URL}"
+bashio::log.info "Ladegast startet auf Port ${PORT}, Gast-Links: ${LADEGAST_PUBLIC_BASE_URL}"
 exec /usr/bin/ladegast
