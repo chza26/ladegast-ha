@@ -23,6 +23,11 @@ func EnsureAdminBootstrap(st *store.Store, cfg config.Config) error {
 		return nil
 	}
 	if cfg.AdminUsername == "" || cfg.AdminPassword == "" {
+		if cfg.IngressAddr != "" {
+			// Home Assistant add-on: admin works via the sidebar panel,
+			// a browser login is optional.
+			return nil
+		}
 		return fmt.Errorf("no admin account exists and LADEGAST_ADMIN_USERNAME/LADEGAST_ADMIN_PASSWORD are not set")
 	}
 
