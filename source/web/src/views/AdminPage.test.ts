@@ -44,7 +44,7 @@ describe('AdminPage', () => {
     const wrapper = mount(AdminPage, { attachTo: document.body, global: { stubs: { RouterLink: true } } })
     await flushMicrotasks()
 
-    expect(wrapper.text()).toContain('Gäste verwalten')
+    expect(wrapper.text()).toContain('+ Neuer Gast')
     expect(wrapper.text()).toContain('Alex')
     await openDialog(wrapper)
     expect((document.body.querySelector('[role="dialog"] input[aria-label="Name"]') as HTMLInputElement).value).toBe('Alex')
@@ -142,5 +142,26 @@ describe('AdminPage', () => {
 
     expect(api.updateGuest).toHaveBeenCalled()
     expect(document.body.textContent).toContain('Gespeichert.')
+  })
+
+  it('switches to the settings tab and marks guests that are charging', async () => {
+    vi.mocked(api.listGuests).mockResolvedValue([
+      { id: '1', name: 'Alex', vehicleName: '', rateSolarPerKWh: 0.1, rateGridPerKWh: 0.35, rateNightPerKWh: 0.25, priceSource: 'own' as const, dataSource: 'ocpp' as const, createdAt: '', linkRegeneratedAt: '', link: 'http://x/l/1' },
+    ])
+    vi.mocked(api.getOCPPStatus).mockResolvedValue({
+      available: true,
+      status: { enabled: true, lastPoll: '', lastError: '', chargerStatus: 'Charging', lastIdTag: 'A', gridPowerKW: null },
+      active: [{ connector: 1, idTag: 'A', guestName: 'Alex', since: '', kWh: 1, powerKW: 7 }],
+      knownTags: [],
+    })
+    const wrapper = mount(AdminPage, { attachTo: document.body, global: { stubs: { RouterLink: true } } })
+    await flushMicrotasks()
+    await flushMicrotasks()
+    expect(wrapper.find('[data-testid="charging-dot"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="settings-tab"]').isVisible()).toBe(false)
+    await wrapper.findAll('[role="tab"]')[1].trigger('click')
+    expect(wrapper.find('[data-testid="settings-tab"]').isVisible()).toBe(true)
+    expect(wrapper.find('[data-testid="guest-card"]').exists()).toBe(false)
+    wrapper.unmount()
   })
 })

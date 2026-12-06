@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import * as api from '../lib/api'
-import AdminGuestRow from './AdminGuestRow.vue'
+import AdminGuestCard from './AdminGuestCard.vue'
 
 vi.mock('../lib/api')
 
@@ -11,14 +11,14 @@ const guest = {
 }
 
 function mountRow() {
-  return mount(AdminGuestRow, {
+  return mount(AdminGuestCard, {
     props: { guest },
     attachTo: document.body,
     global: { stubs: { RouterLink: true, AdminSettlements: true } },
   })
 }
 
-describe('AdminGuestRow', () => {
+describe('AdminGuestCard', () => {
   it('shows a read-only summary without edit inputs', () => {
     const w = mountRow()
     expect(w.text()).toContain('Alex')
@@ -51,7 +51,7 @@ describe('AdminGuestRow', () => {
     await w.find('button[aria-label="Alex: offenen Betrag als bezahlt markieren"]').trigger('click')
     await flushPromises()
     expect(api.createSettlement).toHaveBeenCalledWith('1', expect.any(String))
-    expect(w.find('[data-testid="open-amount"]').text()).toContain('bezahlt 05.12.26')
+    expect(w.find('[data-testid="open-amount"]').text()).toContain('bezahlt am 05.12.26')
     expect(document.body.querySelector('[role="dialog"]')).toBeNull() // click did not open the dialog
     w.unmount()
   })

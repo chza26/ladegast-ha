@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import { adminLogout, listGuests } from '../lib/api'
+import { onMounted, onUnmounted, ref } from 'vue'
+import { adminLogout, getOCPPStatus, listGuests } from '../lib/api'
 import type { CreatedGuest, Guest } from '../lib/types'
 import AdminLogin from '../components/AdminLogin.vue'
 import AdminGuestForm from '../components/AdminGuestForm.vue'
 import AdminSettings from '../components/AdminSettings.vue'
 import AdminOCPP from '../components/AdminOCPP.vue'
 import AdminUnassigned from '../components/AdminUnassigned.vue'
-import AdminGuestRow from '../components/AdminGuestRow.vue'
+import AdminGuestCard from '../components/AdminGuestCard.vue'
 import CopyButton from '../components/CopyButton.vue'
 import BrandHeader from '../components/BrandHeader.vue'
 import { runtime } from '../lib/runtime'
@@ -23,6 +23,19 @@ const lastCreated = ref<CreatedGuest | null>(null)
 const createOpen = ref(false)
 const notice = ref('')
 const noticeLink = ref('')
+const tab = ref<'guests' | 'settings'>('guests')
+
+// Names of guests currently charging at the wallbox (OCPP), for the live dot.
+const chargingNames = ref(new Set<string>())
+let statusTimer: ReturnType<typeof setInterval> | undefined
+async function loadCharging() {
+  try {
+    const st = await getOCPPStatus()
+    chargingNames.value = new Set((st?.active ?? []).map((a) => a.guestName).filter(Boolean))
+  } catch {
+    chargingNames.value = new Set()
+  }
+}
 
 function guestName(id: string): string {
   return guests.value.find((f) => f.id === id)?.name ?? 'neuen Gast'
@@ -89,7 +102,14 @@ function onUpdated(updated: Guest) {
   if (i !== -1) guests.value[i] = updated
 }
 
-onMounted(loadGuests)
+onMounted(async () => {
+  await loadGuests()
+  if (authenticated.value) {
+    void loadCharging()
+    statusTimer = setInterval(loadCharging, 30_000)
+  }
+})
+onUnmounted(() => clearInterval(statusTimer))
 </script>
 
 <template>
@@ -127,40 +147,49 @@ onMounted(loadGuests)
           <CopyButton :text="noticeLink" label="Link kopieren" />
         </template>
       </div>
-      <div v-if="createOpen" class="box mb-6">
-        <h2 class="heading mb-4">Neuen Gast anlegen</h2>
-        <AdminGuestForm @created="onCreated" @cancel="createOpen = false" />
-      </div>
-      <div class="box">
-        <div class="mb-4 flex items-center justify-between gap-4">
-          <h2 class="heading">Gäste verwalten</h2>
-          <button v-if="!createOpen" type="button" class="btn-primary" @click="createOpen = true">+ Neuer Gast</button>
+      <nav class="mb-6 flex gap-1 rounded-xl bg-gray-100 p-1 dark:bg-gray-900" role="tablist">
+        <button
+          v-for="t in [{ id: 'guests', label: 'Gäste' }, { id: 'settings', label: '⚙ Einstellungen' }] as const"
+          :key="t.id"
+          type="button"
+          role="tab"
+          :aria-selected="tab === t.id"
+          class="flex-1 rounded-lg px-3 py-2 text-sm font-bold transition-colors"
+          :class="tab === t.id ? 'bg-white shadow-sm dark:bg-gray-800' : 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200'"
+          @click="tab = t.id"
+        >
+          {{ t.label }}
+        </button>
+      </nav>
+      <template v-if="tab === 'guests'">
+        <div v-if="createOpen" class="box mb-6">
+          <h2 class="heading mb-4">Neuen Gast anlegen</h2>
+          <AdminGuestForm @created="onCreated" @cancel="createOpen = false" />
         </div>
-        <table class="block w-full text-left text-sm md:table">
-          <thead class="hidden md:table-header-group">
-            <tr class="border-b border-gray-200 text-xs font-bold tracking-wide text-gray-400 uppercase dark:border-gray-800">
-              <th class="px-3 py-2">Name</th>
-              <th class="px-3 py-2">Fahrzeug</th>
-              <th class="px-3 py-2">Sonne (EUR/kWh)</th>
-              <th class="px-3 py-2">Netz (EUR/kWh)</th>
-              <th class="px-3 py-2">Nacht (EUR/kWh)</th>
-              <th class="px-3 py-2">Offen</th>
-              <th class="px-3 py-2"><span class="sr-only">Aktionen</span></th>
-            </tr>
-          </thead>
-          <tbody class="block md:table-row-group">
-            <tr v-if="guests.length === 0" class="block md:table-row">
-              <td colspan="7" class="block px-3 py-6 text-center text-gray-400 md:table-cell">
-                Noch keine Gäste angelegt.
-              </td>
-            </tr>
-            <AdminGuestRow v-for="f in guests" :key="f.id" :guest="f" @updated="onUpdated" @regenerated="onRegenerated" @deleted="onDeleted" />
-          </tbody>
-        </table>
+        <div class="box">
+          <div class="mb-4 flex items-center justify-between gap-4">
+            <h2 class="heading">Gäste</h2>
+            <button v-if="!createOpen" type="button" class="btn-primary" @click="createOpen = true">+ Neuer Gast</button>
+          </div>
+          <p v-if="guests.length === 0" class="py-6 text-center text-gray-400">Noch keine Gäste angelegt.</p>
+          <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <AdminGuestCard
+              v-for="f in guests"
+              :key="f.id"
+              :guest="f"
+              :charging="chargingNames.has(f.name)"
+              @updated="onUpdated"
+              @regenerated="onRegenerated"
+              @deleted="onDeleted"
+            />
+          </div>
+        </div>
+        <AdminUnassigned :guests="guests" @assigned="loadGuests" />
+      </template>
+      <div v-show="tab === 'settings'" data-testid="settings-tab">
+        <AdminOCPP class="!mt-0" />
+        <AdminSettings />
       </div>
-      <AdminUnassigned :guests="guests" @assigned="loadGuests" />
-      <AdminSettings />
-      <AdminOCPP />
       <p v-if="error" role="alert" class="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/40 dark:text-red-400">
         {{ error }}
       </p>

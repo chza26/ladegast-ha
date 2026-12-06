@@ -27,7 +27,7 @@ describe('UsageExplorer', () => {
     await flush()
 
     expect(wrapper.text()).toContain('Ladevorgänge im Zeitraum (2)')
-    expect(wrapper.findAll('tbody tr')).toHaveLength(2)
+    expect(wrapper.findAll('[data-testid="session"]')).toHaveLength(2)
   })
 
   it('filters the list and chart when the range changes without calling the API again', async () => {

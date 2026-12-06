@@ -4,7 +4,6 @@ import { getDashboard, getLive, getSessions, getSettlements, guestLogout } from 
 import type { Dashboard } from '../lib/types'
 import BrandHeader from './BrandHeader.vue'
 import SummaryCard from './SummaryCard.vue'
-import LiveCard from './LiveCard.vue'
 import PriceInfo from './PriceInfo.vue'
 import UsageExplorer from './UsageExplorer.vue'
 // Charge mode switching (Schnell laden / Smart laden) is disabled for now.
@@ -61,19 +60,21 @@ defineExpose({ load })
         <ModeSwitch :uuid="props.uuid" @changed="load(true)" />
       </div>
       -->
-      <LiveCard v-if="dashboard.guest.dataSource === 'ocpp'" :load="() => getLive(props.uuid)" @finished="load()" />
-      <div class="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <UsageExplorer
+        :cache-key="`guest:${props.uuid}`"
+        :load="() => getSessions(props.uuid)"
+        :load-settlements="() => getSettlements(props.uuid)"
+        :load-live="dashboard.guest.dataSource === 'ocpp' ? () => getLive(props.uuid) : undefined"
+        @live-finished="load(true)"
+      >
+      <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <SummaryCard title="Heute" :summary="dashboard.today" />
         <SummaryCard title="Diese Woche" :summary="dashboard.thisWeek" />
         <SummaryCard title="Dieser Monat" :summary="dashboard.thisMonth" />
         <SummaryCard title="Dieses Jahr" :summary="dashboard.thisYear" />
       </div>
       <PriceInfo :guest="dashboard.guest" />
-      <UsageExplorer
-        :cache-key="`guest:${props.uuid}`"
-        :load="() => getSessions(props.uuid)"
-        :load-settlements="() => getSettlements(props.uuid)"
-      />
+      </UsageExplorer>
     </template>
   </div>
 </template>
