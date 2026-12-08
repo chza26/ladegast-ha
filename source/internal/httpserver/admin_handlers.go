@@ -142,6 +142,8 @@ type adminGuest struct {
 	CreatedAt         time.Time `json:"createdAt"`
 	LinkRegeneratedAt time.Time `json:"linkRegeneratedAt"`
 	Link              string    `json:"link"`
+	// PriceHistory lists former prices, oldest first.
+	PriceHistory []store.PricePeriod `json:"priceHistory"`
 }
 
 func (s *Server) adminGuestView(f store.Guest) adminGuest {
@@ -158,6 +160,7 @@ func (s *Server) adminGuestView(f store.Guest) adminGuest {
 		CreatedAt:         f.CreatedAt,
 		LinkRegeneratedAt: f.LinkRegeneratedAt,
 		Link:              s.guestLink(f.ID),
+		PriceHistory:      append([]store.PricePeriod{}, f.PriceHistory...),
 	}
 }
 
@@ -205,6 +208,9 @@ type createGuestRequest struct {
 	RFIDTags   []string `json:"rfidTags"`
 	// PIN is optional: on create an empty value means "generate one".
 	PIN string `json:"pin"`
+	// PricesValidFrom is when changed prices take effect (update only).
+	// Sessions that started earlier keep the old price. Default: now.
+	PricesValidFrom *time.Time `json:"pricesValidFrom"`
 }
 
 func validRates(b createGuestRequest) bool {
@@ -324,6 +330,24 @@ func (s *Server) handleAdminUpdateGuest(w http.ResponseWriter, r *http.Request) 
 	}
 	if body.VehicleName != "" {
 		guest.VehicleName = body.VehicleName
+	}
+	if guest.RateSolarPerKWh != body.RateSolarPerKWh || guest.RateGridPerKWh != body.RateGridPerKWh ||
+		guest.RateNightPerKWh != body.RateNightPerKWh || guest.PriceSourceOrDefault() != source {
+		// Keep the old price for sessions before the change.
+		from := time.Now()
+		if body.PricesValidFrom != nil && !body.PricesValidFrom.IsZero() {
+			from = *body.PricesValidFrom
+		}
+		if from.After(time.Now().Add(time.Minute)) {
+			writeError(w, http.StatusBadRequest, "prices cannot take effect in the future")
+			return
+		}
+		if n := len(guest.PriceHistory); n > 0 && !from.After(guest.PriceHistory[n-1].Until) {
+			writeError(w, http.StatusBadRequest, "prices must take effect after the last price change")
+			return
+		}
+		guest.PriceHistory = append(guest.PriceHistory, store.PricePeriod{Until: from, RateSolarPerKWh: guest.RateSolarPerKWh,
+			RateGridPerKWh: guest.RateGridPerKWh, RateNightPerKWh: guest.RateNightPerKWh, PriceSource: guest.PriceSourceOrDefault()})
 	}
 	guest.RateSolarPerKWh = body.RateSolarPerKWh
 	guest.RateGridPerKWh = body.RateGridPerKWh

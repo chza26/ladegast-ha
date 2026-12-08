@@ -66,6 +66,16 @@ export interface Guest {
   createdAt: string
   linkRegeneratedAt: string
   link: string
+  /** Former prices, oldest first: each valid for sessions before `until`. */
+  priceHistory?: PricePeriod[]
+}
+
+export interface PricePeriod {
+  until: string
+  rateSolarPerKWh: number
+  rateGridPerKWh: number
+  rateNightPerKWh: number
+  priceSource?: PriceSource
 }
 
 export interface CreateGuestInput {
@@ -79,6 +89,8 @@ export interface CreateGuestInput {
   rfidTags?: string[]
   /** Optional chosen PIN (4-12 digits); the server generates one if omitted. */
   pin?: string
+  /** Update only: when changed prices take effect (ISO); default now. */
+  pricesValidFrom?: string
 }
 
 export interface CreatedGuest {

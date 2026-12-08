@@ -8,6 +8,7 @@ import AdminSettings from '../components/AdminSettings.vue'
 import AdminOCPP from '../components/AdminOCPP.vue'
 import AdminUnassigned from '../components/AdminUnassigned.vue'
 import AdminGuestCard from '../components/AdminGuestCard.vue'
+import UpdateNotice from '../components/UpdateNotice.vue'
 import CopyButton from '../components/CopyButton.vue'
 import BrandHeader from '../components/BrandHeader.vue'
 import { runtime } from '../lib/runtime'
@@ -147,6 +148,7 @@ onUnmounted(() => clearInterval(statusTimer))
           <CopyButton :text="noticeLink" label="Link kopieren" />
         </template>
       </div>
+      <UpdateNotice />
       <nav class="mb-6 flex gap-1 rounded-xl bg-gray-100 p-1 dark:bg-gray-900" role="tablist">
         <button
           v-for="t in [{ id: 'guests', label: 'Gäste' }, { id: 'settings', label: '⚙ Einstellungen' }] as const"

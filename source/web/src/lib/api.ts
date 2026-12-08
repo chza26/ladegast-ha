@@ -59,6 +59,9 @@ const ERROR_MESSAGES: Record<string, string> = {
   'invalid night window': 'Ungültige Nachtzeit (HH:MM, Beginn und Ende angeben).',
   'connectors must be between 1 and 10': 'Ungültiger Anschluss.',
   'session not found': 'Ladevorgang nicht gefunden.',
+  'settlement must be after the last settlement': 'Die Abrechnung muss nach der letzten Abrechnung liegen.',
+  'prices cannot take effect in the future': 'Neue Preise können nicht in der Zukunft beginnen.',
+  'prices must take effect after the last price change': 'Neue Preise müssen nach der letzten Preisänderung beginnen.',
   'internal error': 'Interner Fehler.',
 }
 

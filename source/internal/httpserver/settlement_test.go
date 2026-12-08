@@ -24,7 +24,7 @@ func TestSettlementsFor_SumsBetweenSettlements(t *testing.T) {
 		// deliberately unsorted
 		Settlements: []store.Settlement{{ID: "b", At: day(20)}, {ID: "a", At: day(10)}},
 	}
-	got := settlementsFor(guest, []evcc.Session{
+	got, _ := settlementsFor(guest, []evcc.Session{
 		sess(5, 10), sess(15, 20), sess(25, 4),
 	})
 
@@ -113,7 +113,7 @@ func TestAdminSettlements_CreateListDelete(t *testing.T) {
 }
 
 func TestSettlementsFor_NoSettlementsEncodesEmptyArray(t *testing.T) {
-	got := settlementsFor(store.Guest{VehicleName: "v"}, nil)
+	got, _ := settlementsFor(store.Guest{VehicleName: "v"}, nil)
 	b, err := json.Marshal(got)
 	if err != nil {
 		t.Fatal(err)

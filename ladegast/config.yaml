@@ -1,5 +1,5 @@
 name: Ladegast
-version: "2026.12.6"
+version: "2026.12.7"
 slug: ladegast
 description: Gäste laden an der Wallbox – eigene Ansicht pro Gast, Preise von EVCC oder individuell.
 url: https://github.com/chza26/ladegast-ha

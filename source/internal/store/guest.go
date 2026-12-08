@@ -36,6 +36,20 @@ type Guest struct {
 	CreatedAt         time.Time    `json:"createdAt"`
 	LinkRegeneratedAt time.Time    `json:"linkRegeneratedAt"`
 	Settlements       []Settlement `json:"settlements,omitempty"`
+	// PriceHistory holds the guest's former prices, oldest first. A session
+	// is priced with the first entry whose Until lies after its start, or
+	// with the current rates if there is none.
+	PriceHistory []PricePeriod `json:"priceHistory,omitempty"`
+}
+
+// PricePeriod is a former price of a guest: valid for sessions that started
+// before Until (and after the previous period's Until).
+type PricePeriod struct {
+	Until           time.Time `json:"until"`
+	RateSolarPerKWh float64   `json:"rateSolarPerKWh"`
+	RateGridPerKWh  float64   `json:"rateGridPerKWh"`
+	RateNightPerKWh float64   `json:"rateNightPerKWh"`
+	PriceSource     string    `json:"priceSource,omitempty"`
 }
 
 const (
@@ -80,17 +94,31 @@ func (g Guest) PriceSourceOrDefault() string {
 	return PriceSourceOwn
 }
 
-// Settlement marks the moment a guest paid for all charging up to At. Only
-// the timestamp is stored; amounts are derived from EVCC sessions between
-// consecutive settlements. Stored inside the Guest so a regenerated link
-// carries its history along and deleting the guest removes it.
+// Settlement marks the moment a guest paid for all charging up to At.
+// Stored inside the Guest so a regenerated link carries its history along
+// and deleting the guest removes it.
 type Settlement struct {
 	ID string    `json:"id"`
 	At time.Time `json:"at"`
+	// Totals are frozen when the settlement is made, so a later price change
+	// or a session vanishing from EVCC never changes a paid amount. Nil for
+	// older records until they are frozen on first read.
+	Totals *SettlementTotals `json:"totals,omitempty"`
 }
 
-// AddSettlement appends a settlement to the guest's record.
-func (s *Store) AddSettlement(guestID string, st Settlement) error {
+// SettlementTotals is what a settlement covered: everything charged since
+// the previous settlement.
+type SettlementTotals struct {
+	ChargedKWh float64 `json:"chargedKWh"`
+	SolarKWh   float64 `json:"solarKWh"`
+	GridKWh    float64 `json:"gridKWh"`
+	NightKWh   float64 `json:"nightKWh"`
+	AmountEUR  float64 `json:"amountEUR"`
+}
+
+// modifyGuest loads a guest, applies fn and stores the result in one
+// transaction; ErrNotFound if the guest does not exist.
+func (s *Store) modifyGuest(guestID string, fn func(*Guest) error) error {
 	return s.db.Update(func(tx *bolt.Tx) error {
 		b := tx.Bucket([]byte(bucketGuests))
 		v := b.Get([]byte(guestID))
@@ -101,35 +129,62 @@ func (s *Store) AddSettlement(guestID string, st Settlement) error {
 		if err := json.Unmarshal(v, &f); err != nil {
 			return err
 		}
-		f.Settlements = append(f.Settlements, st)
+		if err := fn(&f); err != nil {
+			return err
+		}
 		return putJSON(b, f.ID, f)
 	})
 }
 
-// DeleteSettlement removes one settlement; ErrNotFound if guest or
-// settlement does not exist.
-func (s *Store) DeleteSettlement(guestID, settlementID string) error {
-	return s.db.Update(func(tx *bolt.Tx) error {
-		b := tx.Bucket([]byte(bucketGuests))
-		v := b.Get([]byte(guestID))
-		if v == nil {
-			return ErrNotFound
-		}
-		var f Guest
-		if err := json.Unmarshal(v, &f); err != nil {
-			return err
-		}
-		kept := f.Settlements[:0]
-		for _, st := range f.Settlements {
-			if st.ID != settlementID {
-				kept = append(kept, st)
+// AddSettlement appends a settlement to the guest's record.
+func (s *Store) AddSettlement(guestID string, st Settlement) error {
+	return s.modifyGuest(guestID, func(f *Guest) error {
+		f.Settlements = append(f.Settlements, st)
+		return nil
+	})
+}
+
+// FreezeSettlements stores computed totals for settlements that have none
+// yet. Settlements that already have totals are left alone.
+func (s *Store) FreezeSettlements(guestID string, totals map[string]SettlementTotals) error {
+	return s.modifyGuest(guestID, func(f *Guest) error {
+		for i, st := range f.Settlements {
+			if t, ok := totals[st.ID]; ok && st.Totals == nil {
+				f.Settlements[i].Totals = &t
 			}
 		}
-		if len(kept) == len(f.Settlements) {
+		return nil
+	})
+}
+
+// DeleteSettlement removes one settlement; ErrNotFound if guest or
+// settlement does not exist. The following settlement then also covers the
+// deleted one's period, so its frozen totals are dropped and recomputed.
+func (s *Store) DeleteSettlement(guestID, settlementID string) error {
+	return s.modifyGuest(guestID, func(f *Guest) error {
+		var removed *Settlement
+		kept := make([]Settlement, 0, len(f.Settlements))
+		for _, st := range f.Settlements {
+			if st.ID == settlementID {
+				removed = &st
+				continue
+			}
+			kept = append(kept, st)
+		}
+		if removed == nil {
 			return ErrNotFound
 		}
+		next := -1
+		for i, st := range kept {
+			if st.At.After(removed.At) && (next < 0 || st.At.Before(kept[next].At)) {
+				next = i
+			}
+		}
+		if next >= 0 {
+			kept[next].Totals = nil
+		}
 		f.Settlements = kept
-		return putJSON(b, f.ID, f)
+		return nil
 	})
 }
 

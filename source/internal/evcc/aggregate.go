@@ -33,6 +33,11 @@ type Pricing struct {
 	RateNightPerKWh float64
 }
 
+// Coster prices a single session.
+type Coster interface {
+	Cost(s Session) float64
+}
+
 // Cost returns the price of one session under p.
 func (p Pricing) Cost(s Session) float64 {
 	if p.UseEVCC {
@@ -43,7 +48,7 @@ func (p Pricing) Cost(s Session) float64 {
 }
 
 // Summarize totals charged/solar/grid energy and cost for sessions.
-func Summarize(sessions []Session, p Pricing) Summary {
+func Summarize(sessions []Session, p Coster) Summary {
 	var sum Summary
 	for _, s := range sessions {
 		sum.ChargedKWh += s.ChargedEnergy
@@ -86,7 +91,7 @@ func Bucket(period Period, s Session) string {
 }
 
 // GroupBy buckets sessions by period and returns one Summary per bucket key.
-func GroupBy(sessions []Session, period Period, p Pricing) map[string]Summary {
+func GroupBy(sessions []Session, period Period, p Coster) map[string]Summary {
 	byKey := make(map[string][]Session)
 	for _, s := range sessions {
 		key := Bucket(period, s)

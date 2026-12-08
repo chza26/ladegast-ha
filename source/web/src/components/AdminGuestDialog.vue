@@ -29,6 +29,27 @@ const pinFormOpen = ref(false)
 const pinInput = ref('')
 const nameInput = ref<HTMLInputElement | null>(null)
 
+// A price change applies from a chosen moment (default: now); sessions
+// before keep the old price, settled amounts never change.
+function localNow(): string {
+  const d = new Date()
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset())
+  return d.toISOString().slice(0, 16)
+}
+const maxValidFrom = localNow()
+const validFrom = ref(maxValidFrom)
+const effectiveSource = computed<PriceSource>(() => (dataSource.value === 'ocpp' ? 'own' : priceSource.value))
+const pricesChanged = computed(
+  () =>
+    rateSolarPerKWh.value !== props.guest.rateSolarPerKWh ||
+    rateGridPerKWh.value !== props.guest.rateGridPerKWh ||
+    rateNightPerKWh.value !== (props.guest.rateNightPerKWh ?? 0) ||
+    effectiveSource.value !== (props.guest.priceSource ?? 'own'),
+)
+const history = computed(() => [...(props.guest.priceHistory ?? [])].reverse())
+const rate = (v: number) => new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(v)
+const untilFmt = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' })
+
 // Save is only offered once something differs from the stored guest.
 const dirty = computed(
   () =>
@@ -62,6 +83,7 @@ async function save() {
       priceSource: dataSource.value === 'ocpp' ? 'own' : priceSource.value,
       dataSource: dataSource.value,
       rfidTags: dataSource.value === 'ocpp' ? parseTags(rfidTags.value) : (props.guest.rfidTags ?? []),
+      ...(pricesChanged.value && validFrom.value ? { pricesValidFrom: new Date(validFrom.value).toISOString() } : {}),
     })
     emit('updated', updated)
     message.value = 'Gespeichert.'
@@ -183,7 +205,24 @@ onUnmounted(() => {
                 <option value="evcc">Preis von EVCC (live)</option>
               </select>
             </div>
+            <div v-if="pricesChanged" class="col-span-2 rounded-[10px] bg-amber-50 p-3 dark:bg-amber-950/30" data-testid="valid-from">
+              <label class="field-label" for="edit-valid-from">Neue Preise gelten ab</label>
+              <input id="edit-valid-from" v-model="validFrom" type="datetime-local" :max="maxValidFrom" required class="field !w-auto" />
+              <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                Ladungen davor behalten den alten Preis. Bereits abgerechnete Beträge ändern sich nie.
+              </p>
+            </div>
           </form>
+          <details v-if="history.length" class="text-sm" data-testid="price-history">
+            <summary class="cursor-pointer text-gray-500 select-none dark:text-gray-400">Frühere Preise ({{ history.length }})</summary>
+            <ul class="mt-2 space-y-1 text-xs text-gray-500 tabular-nums dark:text-gray-400">
+              <li v-for="h in history" :key="h.until">
+                bis {{ untilFmt.format(new Date(h.until)) }}:
+                <template v-if="h.priceSource === 'evcc'">Preis von EVCC</template>
+                <template v-else>Sonne {{ rate(h.rateSolarPerKWh) }} · Netz {{ rate(h.rateGridPerKWh) }} · Nacht {{ rate(h.rateNightPerKWh) }} €/kWh</template>
+              </li>
+            </ul>
+          </details>
         </section>
 
         <section aria-labelledby="sec-access" class="space-y-3">

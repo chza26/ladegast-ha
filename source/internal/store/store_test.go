@@ -254,3 +254,23 @@ func TestOpen_MigratesLegacyFriendsBucket(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestDeleteSettlement_UnfreezesTheNextOne(t *testing.T) {
+	st, err := Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	t0 := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
+	frozen := &SettlementTotals{AmountEUR: 1}
+	_ = st.CreateGuest(Guest{ID: "g", Settlements: []Settlement{
+		{ID: "a", At: t0, Totals: frozen}, {ID: "b", At: t0.AddDate(0, 0, 10), Totals: frozen}, {ID: "c", At: t0.AddDate(0, 0, 20), Totals: frozen},
+	}})
+	if err := st.DeleteSettlement("g", "b"); err != nil {
+		t.Fatal(err)
+	}
+	g, _ := st.GetGuest("g")
+	if len(g.Settlements) != 2 || g.Settlements[0].Totals == nil || g.Settlements[1].Totals != nil {
+		t.Errorf("settlements = %+v, want a frozen and c unfrozen", g.Settlements)
+	}
+}

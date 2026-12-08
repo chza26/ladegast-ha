@@ -2,6 +2,7 @@ package httpserver
 
 import (
 	"errors"
+	"log"
 	"net/http"
 	"sort"
 	"time"
@@ -35,40 +36,51 @@ type settlementsResponse struct {
 	Open        openAmount       `json:"open"`
 }
 
-// settlementsFor derives each settlement's amount from the guest's sessions
-// between the previous settlement (inclusive) and this one (exclusive), priced
-// with the guest's current rates. Settlements are returned oldest first.
-func settlementsFor(guest store.Guest, sessions []evcc.Session) settlementsResponse {
+// settlementsFor lists the guest's settlements (oldest first) and the open
+// amount since the last one. A settlement's totals are its frozen values;
+// settlements without them (older records) are computed from the sessions
+// between the previous settlement and this one, and returned in toFreeze so
+// the caller can store them.
+func settlementsFor(guest store.Guest, sessions []evcc.Session) (resp settlementsResponse, toFreeze map[string]store.SettlementTotals) {
 	sts := append([]store.Settlement(nil), guest.Settlements...)
 	sort.Slice(sts, func(i, j int) bool { return sts[i].At.Before(sts[j].At) })
 
-	own := sessions // already the guest's own sessions
-	between := func(from, to time.Time) evcc.Summary {
+	pricing := pricingOf(guest)
+	between := func(from, to time.Time) store.SettlementTotals {
 		var in []evcc.Session
-		for _, sess := range own {
+		for _, sess := range sessions {
 			if !sess.Created.Before(from) && (to.IsZero() || sess.Created.Before(to)) {
 				in = append(in, sess)
 			}
 		}
-		return evcc.Summarize(in, pricingOf(guest))
+		sum := evcc.Summarize(in, pricing)
+		return store.SettlementTotals{ChargedKWh: sum.ChargedKWh, SolarKWh: sum.SolarKWh, GridKWh: sum.GridKWh,
+			NightKWh: sum.NightKWh, AmountEUR: sum.CostEUR}
 	}
 
-	resp := settlementsResponse{Settlements: make([]settlementView, 0, len(sts))}
+	resp = settlementsResponse{Settlements: make([]settlementView, 0, len(sts))}
+	toFreeze = map[string]store.SettlementTotals{}
 	var prev time.Time
 	for _, st := range sts {
-		sum := between(prev, st.At)
+		var t store.SettlementTotals
+		if st.Totals != nil {
+			t = *st.Totals
+		} else {
+			t = between(prev, st.At)
+			toFreeze[st.ID] = t
+		}
 		resp.Settlements = append(resp.Settlements, settlementView{
-			ID: st.ID, At: st.At, ChargedKWh: sum.ChargedKWh,
-			SolarKWh: sum.SolarKWh, GridKWh: sum.GridKWh, AmountEUR: sum.CostEUR,
+			ID: st.ID, At: st.At, ChargedKWh: t.ChargedKWh,
+			SolarKWh: t.SolarKWh, GridKWh: t.GridKWh, AmountEUR: t.AmountEUR,
 		})
 		prev = st.At
 	}
 	open := between(prev, time.Time{})
-	resp.Open = openAmount{ChargedKWh: open.ChargedKWh, SolarKWh: open.SolarKWh, GridKWh: open.GridKWh, AmountEUR: open.CostEUR}
+	resp.Open = openAmount{ChargedKWh: open.ChargedKWh, SolarKWh: open.SolarKWh, GridKWh: open.GridKWh, AmountEUR: open.AmountEUR}
 	if !prev.IsZero() {
 		resp.Open.Since = &prev
 	}
-	return resp
+	return resp, toFreeze
 }
 
 func (s *Server) writeSettlements(w http.ResponseWriter, r *http.Request, guest store.Guest) {
@@ -77,7 +89,13 @@ func (s *Server) writeSettlements(w http.ResponseWriter, r *http.Request, guest 
 		writeEVCCError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, settlementsFor(guest, own))
+	resp, toFreeze := settlementsFor(guest, own)
+	if len(toFreeze) > 0 {
+		if err := s.store.FreezeSettlements(guest.ID, toFreeze); err != nil {
+			log.Printf("freeze settlements of %s: %v", guest.ID, err)
+		}
+	}
+	writeJSON(w, http.StatusOK, resp)
 }
 
 func (s *Server) handleGuestSettlements(w http.ResponseWriter, r *http.Request, guest store.Guest) {
@@ -112,7 +130,27 @@ func (s *Server) handleAdminCreateSettlement(w http.ResponseWriter, r *http.Requ
 		writeError(w, http.StatusBadRequest, "settlement time must not be in the future")
 		return
 	}
+	guest, err := s.store.GetGuest(id)
+	if err != nil {
+		writeError(w, http.StatusNotFound, "guest not found")
+		return
+	}
+	for _, prev := range guest.Settlements {
+		if !body.At.After(prev.At) {
+			writeError(w, http.StatusBadRequest, "settlement must be after the last settlement")
+			return
+		}
+	}
 	st := store.Settlement{ID: idgen.UUID(), At: body.At}
+	// Freeze the amount now. If the sessions cannot be read (EVCC down), it
+	// is frozen on the next successful read instead.
+	if own, err := s.guestSessions(r.Context(), guest, 0); err == nil {
+		guest.Settlements = append(guest.Settlements, st)
+		_, computed := settlementsFor(guest, own)
+		if t, ok := computed[st.ID]; ok {
+			st.Totals = &t
+		}
+	}
 	if err := s.store.AddSettlement(id, st); err != nil {
 		if errors.Is(err, store.ErrNotFound) {
 			writeError(w, http.StatusNotFound, "guest not found")

@@ -58,6 +58,7 @@ describe('AdminGuestDialog', () => {
       rateGridPerKWh: 0.35, rateNightPerKWh: 0.25, priceSource: 'own' as const,
       dataSource: 'evcc',
       rfidTags: [],
+      pricesValidFrom: expect.any(String),
     })
     expect(wrapper.emitted('updated')).toEqual([[updated]])
     expect(wrapper.text()).toContain('Gespeichert.')
@@ -185,3 +186,19 @@ describe('AdminGuestDialog', () => {
 async function flushMicrotasks() {
   await new Promise((resolve) => setTimeout(resolve, 0))
 }
+
+describe('AdminGuestDialog price changes', () => {
+  it('asks from when changed prices apply and lists former prices', async () => {
+    const g = {
+      id: '1', name: 'Alex', vehicleName: 'v', rateSolarPerKWh: 0.1, rateGridPerKWh: 0.35, rateNightPerKWh: 0.25, priceSource: 'own' as const,
+      createdAt: '', linkRegeneratedAt: '', link: 'http://x/l/1',
+      priceHistory: [{ until: '2026-11-01T00:00:00Z', rateSolarPerKWh: 0.08, rateGridPerKWh: 0.3, rateNightPerKWh: 0.2, priceSource: 'own' as const }],
+    }
+    const w = mount(AdminGuestDialog, { props: { guest: g }, global: { stubs: { AdminSettlements: true } } })
+    expect(w.find('[data-testid="valid-from"]').exists()).toBe(false)
+    expect(w.find('[data-testid="price-history"]').text()).toContain('Netz 0,30')
+    await w.find('#edit-grid').setValue(0.4)
+    expect(w.find('[data-testid="valid-from"]').exists()).toBe(true)
+    w.unmount()
+  })
+})

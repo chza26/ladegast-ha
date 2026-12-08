@@ -6,11 +6,14 @@ defineProps<{ guest: GuestInfo }>()
 </script>
 
 <template>
-  <section
+  <details
     data-testid="price-info"
-    class="mb-6 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900"
+    class="group rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900"
   >
-    <h3 class="text-xs font-semibold tracking-wide text-gray-500 uppercase dark:text-gray-400">Deine Preise</h3>
+    <summary class="flex cursor-pointer list-none items-center justify-between text-xs font-semibold tracking-wide text-gray-500 uppercase select-none [&::-webkit-details-marker]:hidden dark:text-gray-400">
+      Deine Preise
+      <span aria-hidden="true" class="transition-transform group-open:rotate-180">▾</span>
+    </summary>
     <dl class="mt-2 flex flex-wrap gap-x-8 gap-y-1 text-sm">
       <div class="flex items-center gap-2">
         <dt class="flex items-center gap-1.5 text-gray-600 dark:text-gray-300">
@@ -35,5 +38,5 @@ defineProps<{ guest: GuestInfo }>()
       Kosten = Sonnenstrom × Sonnenpreis + Netzstrom × Netzpreis + Nachtstrom × Nachtpreis.
     </p>
     <p v-else-if="guest.priceSource !== 'evcc'" class="mt-2 text-xs text-gray-500 dark:text-gray-400">Kosten = Sonnenstrom × Sonnenpreis + Netzstrom × Netzpreis.</p>
-  </section>
+  </details>
 </template>

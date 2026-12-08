@@ -2,7 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { viewAsDashboard, viewAsLive, viewAsSessions, viewAsSettlements } from '../lib/api'
 import type { Dashboard } from '../lib/types'
-import SummaryCard from '../components/SummaryCard.vue'
+import SummaryStrip from '../components/SummaryStrip.vue'
 import PriceInfo from '../components/PriceInfo.vue'
 import UsageExplorer from '../components/UsageExplorer.vue'
 import BrandHeader from '../components/BrandHeader.vue'
@@ -47,12 +47,14 @@ onMounted(load)
         :load-live="dashboard.guest.dataSource === 'ocpp' ? () => viewAsLive(props.id) : undefined"
         @live-finished="load()"
       >
-      <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <SummaryCard title="Heute" :summary="dashboard.today" />
-        <SummaryCard title="Diese Woche" :summary="dashboard.thisWeek" />
-        <SummaryCard title="Dieser Monat" :summary="dashboard.thisMonth" />
-        <SummaryCard title="Dieses Jahr" :summary="dashboard.thisYear" />
-      </div>
+      <SummaryStrip
+          :items="[
+            { title: 'Heute', summary: dashboard.today },
+            { title: 'Woche', summary: dashboard.thisWeek },
+            { title: 'Monat', summary: dashboard.thisMonth },
+            { title: 'Jahr', summary: dashboard.thisYear },
+          ]"
+        />
       <PriceInfo :guest="dashboard.guest" />
       </UsageExplorer>
     </template>

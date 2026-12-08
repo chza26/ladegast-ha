@@ -119,11 +119,31 @@ type guestInfo struct {
 	DataSource      string  `json:"dataSource"`
 }
 
-// pricingOf returns how the guest's sessions are priced. OCPP sessions
-// carry no EVCC price, so those guests always use their own rates.
-func pricingOf(g store.Guest) evcc.Pricing {
-	return evcc.Pricing{UseEVCC: g.UsesEVCCPrice() && !g.UsesOCPP(), RateSolarPerKWh: g.RateSolarPerKWh,
-		RateGridPerKWh: g.RateGridPerKWh, RateNightPerKWh: g.RateNightPerKWh}
+// guestPricing prices a guest's sessions by their start time: with the
+// price that was valid then (see store.Guest.PriceHistory).
+type guestPricing struct{ g store.Guest }
+
+// pricingOf returns how the guest's sessions are priced.
+func pricingOf(g store.Guest) guestPricing { return guestPricing{g} }
+
+// At returns the pricing valid for a session that started at t.
+func (p guestPricing) At(t time.Time) evcc.Pricing {
+	for _, h := range p.g.PriceHistory {
+		if t.Before(h.Until) {
+			return pricingFrom(p.g, h.PriceSource, h.RateSolarPerKWh, h.RateGridPerKWh, h.RateNightPerKWh)
+		}
+	}
+	return pricingFrom(p.g, p.g.PriceSource, p.g.RateSolarPerKWh, p.g.RateGridPerKWh, p.g.RateNightPerKWh)
+}
+
+// Cost implements evcc.Coster.
+func (p guestPricing) Cost(s evcc.Session) float64 { return p.At(s.Created).Cost(s) }
+
+// pricingFrom builds a pricing from rates. OCPP sessions carry no EVCC
+// price, so those guests always use their own rates.
+func pricingFrom(g store.Guest, source string, solar, grid, night float64) evcc.Pricing {
+	return evcc.Pricing{UseEVCC: source == store.PriceSourceEVCC && !g.UsesOCPP(), RateSolarPerKWh: solar,
+		RateGridPerKWh: grid, RateNightPerKWh: night}
 }
 
 func (s *Server) dashboardSummary(r *http.Request, guest store.Guest) (dashboard, error) {

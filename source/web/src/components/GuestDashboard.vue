@@ -3,7 +3,7 @@ import { onMounted, ref } from 'vue'
 import { getDashboard, getLive, getSessions, getSettlements, guestLogout } from '../lib/api'
 import type { Dashboard } from '../lib/types'
 import BrandHeader from './BrandHeader.vue'
-import SummaryCard from './SummaryCard.vue'
+import SummaryStrip from './SummaryStrip.vue'
 import PriceInfo from './PriceInfo.vue'
 import UsageExplorer from './UsageExplorer.vue'
 // Charge mode switching (Schnell laden / Smart laden) is disabled for now.
@@ -67,12 +67,14 @@ defineExpose({ load })
         :load-live="dashboard.guest.dataSource === 'ocpp' ? () => getLive(props.uuid) : undefined"
         @live-finished="load(true)"
       >
-      <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <SummaryCard title="Heute" :summary="dashboard.today" />
-        <SummaryCard title="Diese Woche" :summary="dashboard.thisWeek" />
-        <SummaryCard title="Dieser Monat" :summary="dashboard.thisMonth" />
-        <SummaryCard title="Dieses Jahr" :summary="dashboard.thisYear" />
-      </div>
+      <SummaryStrip
+          :items="[
+            { title: 'Heute', summary: dashboard.today },
+            { title: 'Woche', summary: dashboard.thisWeek },
+            { title: 'Monat', summary: dashboard.thisMonth },
+            { title: 'Jahr', summary: dashboard.thisYear },
+          ]"
+        />
       <PriceInfo :guest="dashboard.guest" />
       </UsageExplorer>
     </template>
