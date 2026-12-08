@@ -3,6 +3,7 @@ package httpserver
 import (
 	"errors"
 	"log"
+	"math"
 	"net/http"
 	"sort"
 	"time"
@@ -18,7 +19,10 @@ type settlementView struct {
 	ChargedKWh float64   `json:"chargedKWh"`
 	SolarKWh   float64   `json:"solarKWh"`
 	GridKWh    float64   `json:"gridKWh"`
-	AmountEUR  float64   `json:"amountEUR"`
+	AmountEUR  float64   `json:"amountEUR"`  // cost of the sessions in this period
+	CarryInEUR float64   `json:"carryInEUR"` // balance taken over from before (+ owed, - credit)
+	DueEUR     float64   `json:"dueEUR"`     // AmountEUR + CarryInEUR
+	PaidEUR    float64   `json:"paidEUR"`
 }
 
 // openAmount is what has been charged since the last settlement (or ever,
@@ -28,12 +32,24 @@ type openAmount struct {
 	ChargedKWh float64    `json:"chargedKWh"`
 	SolarKWh   float64    `json:"solarKWh"`
 	GridKWh    float64    `json:"gridKWh"`
-	AmountEUR  float64    `json:"amountEUR"`
+	// AmountEUR is what is due now: PeriodEUR plus CarryEUR. Negative
+	// means the guest has credit.
+	AmountEUR float64 `json:"amountEUR"`
+	PeriodEUR float64 `json:"periodEUR"` // sessions since the last settlement
+	CarryEUR  float64 `json:"carryEUR"`  // left over from the last payment (+ owed, - credit)
+}
+
+// lifetimeTotals is everything the guest ever charged and paid.
+type lifetimeTotals struct {
+	ChargedKWh float64 `json:"chargedKWh"`
+	CostEUR    float64 `json:"costEUR"`
+	PaidEUR    float64 `json:"paidEUR"`
 }
 
 type settlementsResponse struct {
 	Settlements []settlementView `json:"settlements"`
 	Open        openAmount       `json:"open"`
+	Total       lifetimeTotals   `json:"total"`
 }
 
 // settlementsFor lists the guest's settlements (oldest first) and the open
@@ -61,6 +77,7 @@ func settlementsFor(guest store.Guest, sessions []evcc.Session) (resp settlement
 	resp = settlementsResponse{Settlements: make([]settlementView, 0, len(sts))}
 	toFreeze = map[string]store.SettlementTotals{}
 	var prev time.Time
+	carry := 0.0 // balance after the previous payment
 	for _, st := range sts {
 		var t store.SettlementTotals
 		if st.Totals != nil {
@@ -69,19 +86,36 @@ func settlementsFor(guest store.Guest, sessions []evcc.Session) (resp settlement
 			t = between(prev, st.At)
 			toFreeze[st.ID] = t
 		}
+		due := t.AmountEUR + carry
+		paid := due
+		if st.PaidEUR != nil {
+			paid = *st.PaidEUR
+		}
 		resp.Settlements = append(resp.Settlements, settlementView{
 			ID: st.ID, At: st.At, ChargedKWh: t.ChargedKWh,
 			SolarKWh: t.SolarKWh, GridKWh: t.GridKWh, AmountEUR: t.AmountEUR,
+			CarryInEUR: carry, DueEUR: due, PaidEUR: paid,
 		})
+		resp.Total.ChargedKWh += t.ChargedKWh
+		resp.Total.CostEUR += t.AmountEUR
+		resp.Total.PaidEUR += paid
+		carry = roundCents(due - paid)
 		prev = st.At
 	}
 	open := between(prev, time.Time{})
-	resp.Open = openAmount{ChargedKWh: open.ChargedKWh, SolarKWh: open.SolarKWh, GridKWh: open.GridKWh, AmountEUR: open.AmountEUR}
+	resp.Open = openAmount{ChargedKWh: open.ChargedKWh, SolarKWh: open.SolarKWh, GridKWh: open.GridKWh,
+		AmountEUR: open.AmountEUR + carry, PeriodEUR: open.AmountEUR, CarryEUR: carry}
+	resp.Total.ChargedKWh += open.ChargedKWh
+	resp.Total.CostEUR += open.AmountEUR
 	if !prev.IsZero() {
 		resp.Open.Since = &prev
 	}
 	return resp, toFreeze
 }
+
+// roundCents rounds to whole cents so float noise never shows up as a
+// carried-over 0.000001 EUR.
+func roundCents(v float64) float64 { return math.Round(v*100) / 100 }
 
 func (s *Server) writeSettlements(w http.ResponseWriter, r *http.Request, guest store.Guest) {
 	own, err := s.guestSessions(r.Context(), guest, 0)
@@ -117,6 +151,8 @@ func (s *Server) handleAdminCreateSettlement(w http.ResponseWriter, r *http.Requ
 	id := r.PathValue("id")
 	var body struct {
 		At time.Time `json:"at"`
+		// PaidEUR is the amount actually transferred; omitted = exactly the amount due.
+		PaidEUR *float64 `json:"paidEUR"`
 	}
 	if err := decodeOptionalJSON(r, &body); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request body")
@@ -141,14 +177,28 @@ func (s *Server) handleAdminCreateSettlement(w http.ResponseWriter, r *http.Requ
 			return
 		}
 	}
-	st := store.Settlement{ID: idgen.UUID(), At: body.At}
+	if body.PaidEUR != nil && (*body.PaidEUR < 0 || math.IsNaN(*body.PaidEUR) || math.IsInf(*body.PaidEUR, 0)) {
+		writeError(w, http.StatusBadRequest, "paid amount must not be negative")
+		return
+	}
+	st := store.Settlement{ID: idgen.UUID(), At: body.At, PaidEUR: body.PaidEUR}
 	// Freeze the amount now. If the sessions cannot be read (EVCC down), it
 	// is frozen on the next successful read instead.
 	if own, err := s.guestSessions(r.Context(), guest, 0); err == nil {
 		guest.Settlements = append(guest.Settlements, st)
-		_, computed := settlementsFor(guest, own)
+		resp, computed := settlementsFor(guest, own)
 		if t, ok := computed[st.ID]; ok {
 			st.Totals = &t
+		}
+		// Store what was paid, so the record stays exact even if older
+		// settlements are deleted later.
+		if st.PaidEUR == nil {
+			for _, v := range resp.Settlements {
+				if v.ID == st.ID {
+					paid := roundCents(v.DueEUR)
+					st.PaidEUR = &paid
+				}
+			}
 		}
 	}
 	if err := s.store.AddSettlement(id, st); err != nil {

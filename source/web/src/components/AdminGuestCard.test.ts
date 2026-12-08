@@ -38,7 +38,7 @@ describe('AdminGuestCard', () => {
     w.unmount()
   })
 
-  it('shows the open amount and marks it paid with one click', async () => {
+  it('shows the open amount and marks it paid with the transferred amount', async () => {
     const open = { since: '', chargedKWh: 3, solarKWh: 0, gridKWh: 0, amountEUR: 12.5 }
     vi.mocked(api.viewAsSettlements)
       .mockResolvedValueOnce({ settlements: [], open })
@@ -49,8 +49,11 @@ describe('AdminGuestCard', () => {
     await flushPromises()
     expect(w.find('[data-testid="open-amount"]').text()).toContain('12,50')
     await w.find('button[aria-label="Alex: offenen Betrag als bezahlt markieren"]').trigger('click')
+    await w.find('input[aria-label="Überwiesener Betrag"]').setValue('12,00')
+    expect(w.text()).toContain('0,50')
+    await w.find('[data-testid="pay-form"]').trigger('submit')
     await flushPromises()
-    expect(api.createSettlement).toHaveBeenCalledWith('1', expect.any(String))
+    expect(api.createSettlement).toHaveBeenCalledWith('1', expect.any(String), 12)
     expect(w.find('[data-testid="open-amount"]').text()).toContain('bezahlt am 05.12.26')
     expect(document.body.querySelector('[role="dialog"]')).toBeNull() // click did not open the dialog
     w.unmount()

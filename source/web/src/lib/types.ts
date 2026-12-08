@@ -110,7 +110,14 @@ export interface Settlement {
   chargedKWh: number
   solarKWh: number
   gridKWh: number
+  /** Cost of the sessions in this settlement's period. */
   amountEUR: number
+  /** Balance taken over from before (+ owed, - credit). */
+  carryInEUR?: number
+  /** amountEUR + carryInEUR */
+  dueEUR?: number
+  /** Actually transferred. */
+  paidEUR?: number
 }
 
 /** Charged since the last settlement (or ever) and still unpaid. */
@@ -119,12 +126,24 @@ export interface OpenAmount {
   chargedKWh: number
   solarKWh: number
   gridKWh: number
+  /** Due now: periodEUR + carryEUR. Negative = credit. */
   amountEUR: number
+  /** Cost of the sessions since the last settlement. */
+  periodEUR?: number
+  /** Left over from the last payment (+ owed, - credit). */
+  carryEUR?: number
+}
+
+export interface LifetimeTotals {
+  chargedKWh: number
+  costEUR: number
+  paidEUR: number
 }
 
 export interface Settlements {
   settlements: Settlement[]
   open: OpenAmount
+  total?: LifetimeTotals
 }
 
 export interface InfluxSettings {

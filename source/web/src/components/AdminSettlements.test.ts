@@ -31,7 +31,7 @@ describe('AdminSettlements', () => {
     await wrapper.find('input[type="datetime-local"]').setValue('2026-10-20T08:30')
     await wrapper.find('form').trigger('submit')
     await flushPromises()
-    expect(api.createSettlement).toHaveBeenCalledWith('f1', new Date('2026-10-20T08:30').toISOString())
+    expect(api.createSettlement).toHaveBeenCalledWith('f1', new Date('2026-10-20T08:30').toISOString(), undefined)
     expect(api.viewAsSettlements).toHaveBeenCalledTimes(2)
   })
 
@@ -44,16 +44,23 @@ describe('AdminSettlements', () => {
     expect(api.deleteSettlement).toHaveBeenCalledWith('f1', 's1')
   })
 
-  it('"Bezahlt" settles everything up to now', async () => {
+  it('"Bezahlt" asks for the transferred amount and shows totals and carry-over', async () => {
+    vi.mocked(api.viewAsSettlements).mockResolvedValue({
+      ...data,
+      open: { ...data.open, amountEUR: 2.27, periodEUR: 1.5, carryEUR: 0.77 },
+      total: { chargedKWh: 13, costEUR: 5.7, paidEUR: 3.43 },
+    })
     vi.mocked(api.createSettlement).mockResolvedValue({ id: 's2', at: '2026-10-28T10:00:00Z' })
     const wrapper = mount(AdminSettlements, { props: { guestId: 'f1', guestName: 'Alex' } })
     await flushPromises()
-    const before = Date.now()
+    expect(wrapper.find('[data-testid="guest-total"]').text()).toContain('3,43')
+    expect(wrapper.find('[data-testid="carry"]').text()).toContain('0,77')
     await wrapper.find('button.btn-primary').trigger('click')
+    await wrapper.find('input[aria-label="Überwiesener Betrag"]').setValue('2')
+    await wrapper.find('[data-testid="pay-form"]').trigger('submit')
     await flushPromises()
-    const at = vi.mocked(api.createSettlement).mock.calls[0][1] ?? ""
-    expect(vi.mocked(api.createSettlement).mock.calls[0][0]).toBe('f1')
-    expect(Math.abs(new Date(at).getTime() - before)).toBeLessThan(5000)
+    expect(api.createSettlement).toHaveBeenCalledWith('f1', expect.any(String), 2)
+    expect(wrapper.find('[data-testid="pay-form"]').exists()).toBe(false)
   })
 })
 

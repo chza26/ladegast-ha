@@ -104,6 +104,10 @@ type Settlement struct {
 	// or a session vanishing from EVCC never changes a paid amount. Nil for
 	// older records until they are frozen on first read.
 	Totals *SettlementTotals `json:"totals,omitempty"`
+	// PaidEUR is what the guest actually transferred. Nil (older records)
+	// means exactly the amount due. A difference is carried over into the
+	// next period: underpaid stays open, overpaid becomes credit.
+	PaidEUR *float64 `json:"paidEUR,omitempty"`
 }
 
 // SettlementTotals is what a settlement covered: everything charged since

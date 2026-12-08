@@ -31,4 +31,12 @@ describe('OpenHero', () => {
     expect(w.text()).toContain('✓ Alles bezahlt')
     expect(w.text()).toContain('05.12.2026: 21,75\u00a0€')
   })
+
+  it('shows a carry-over and a credit', () => {
+    const base = { since: '2026-12-01T00:00:00', chargedKWh: 5, solarKWh: 0, gridKWh: 0 }
+    const owed = mount(OpenHero, { props: { data: { settlements: [], open: { ...base, amountEUR: 2.27, periodEUR: 1.5, carryEUR: 0.77 } }, sessions: [] } })
+    expect(owed.find('[data-testid="carry"]').text()).toContain('0,77')
+    const credit = mount(OpenHero, { props: { data: { settlements: [], open: { ...base, amountEUR: -4.23, periodEUR: 0, carryEUR: -4.23 } }, sessions: [] } })
+    expect(credit.find('[data-testid="credit-amount"]').text()).toContain('4,23')
+  })
 })

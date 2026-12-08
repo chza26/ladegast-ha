@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2026.12.8
+- Beim Bezahlen den tatsächlich überwiesenen Betrag eintragen
+- Fehlbeträge bleiben offen, Überzahlungen werden als Guthaben verrechnet
+- Gesamtübersicht pro Gast: geladen, Kosten, bezahlt, offen bzw. Guthaben
+- Gastansicht zeigt Rest oder Guthaben aus der letzten Zahlung
+
 ## 2026.12.7
 - Abgerechnete Beträge werden beim Klick auf „Bezahlt“ fest gespeichert und ändern sich nie mehr nachträglich
 - Preisänderungen gelten ab einem wählbaren Zeitpunkt; ältere Ladungen behalten den alten Preis

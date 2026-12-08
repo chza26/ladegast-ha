@@ -4,6 +4,7 @@ import type { Guest, Settlements } from '../lib/types'
 import { createSettlement, viewAsSettlements } from '../lib/api'
 import { formatEUR } from '../lib/format'
 import AdminGuestDialog from './AdminGuestDialog.vue'
+import PayForm from './PayForm.vue'
 
 const props = defineProps<{ guest: Guest; charging?: boolean }>()
 const emit = defineEmits<{
@@ -29,18 +30,20 @@ async function loadBilling() {
 }
 
 const owes = () => (billing.value?.open.amountEUR ?? 0) >= 0.005
+const credit = () => (billing.value?.open.amountEUR ?? 0) <= -0.005
 const lastPaid = () => {
   const list = billing.value?.settlements ?? []
   return list.length ? new Date(list[list.length - 1].at) : null
 }
 const shortDate = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit' })
 
-async function markPaid() {
-  if (!billing.value) return
-  if (!window.confirm(`${formatEUR(billing.value.open.amountEUR)} von ${props.guest.name} als bezahlt markieren?`)) return
+const payOpen = ref(false)
+
+async function markPaid(paidEUR: number) {
   paying.value = true
   try {
-    await createSettlement(props.guest.id, new Date().toISOString())
+    await createSettlement(props.guest.id, new Date().toISOString(), paidEUR)
+    payOpen.value = false
     await loadBilling()
   } catch (e) {
     window.alert(e instanceof Error ? e.message : 'Abrechnung fehlgeschlagen')
@@ -115,15 +118,19 @@ const rate = (v: number) => new Intl.NumberFormat('de-DE', { minimumFractionDigi
           <span class="text-2xl font-extrabold tabular-nums">{{ formatEUR(billing.open.amountEUR) }}</span>
         </span>
         <button
+          v-if="!payOpen"
           type="button"
           class="btn-primary"
-          :disabled="paying"
           :aria-label="`${guest.name}: offenen Betrag als bezahlt markieren`"
-          @click.stop="markPaid"
+          @click.stop="payOpen = true"
         >
           ✓ Bezahlt
         </button>
+        <PayForm v-else class="w-full" :dueEUR="billing.open.amountEUR" :busy="paying" @confirm="markPaid" @cancel="payOpen = false" />
       </template>
+      <span v-else-if="credit()" class="text-sm font-semibold text-emerald-700 dark:text-emerald-400">
+        Guthaben {{ formatEUR(-billing.open.amountEUR) }}
+      </span>
       <span v-else class="text-sm font-semibold text-emerald-700 dark:text-emerald-400">
         ✓ {{ lastPaid() ? `bezahlt am ${shortDate.format(lastPaid()!)}` : 'nichts offen' }}
       </span>

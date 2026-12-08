@@ -44,6 +44,11 @@ func TestSettlementsFrozenAndPriceHistory(t *testing.T) {
 	}
 	if g, _ := st.GetGuest(id); g.Settlements[0].Totals == nil || g.Settlements[0].Totals.AmountEUR != 4 {
 		t.Fatalf("settlement not frozen at 4 EUR: %+v", g.Settlements[0].Totals)
+	} else if g.Settlements[0].PaidEUR == nil || *g.Settlements[0].PaidEUR != 4 {
+		t.Fatalf("paid not stored as the amount due (4 EUR)")
+	}
+	if r := doJSON(t, admin, http.MethodPost, base+"/admin/guests/"+id+"/settlements", `{"paidEUR":-1}`); r.StatusCode != http.StatusBadRequest {
+		t.Errorf("negative payment: status %d, want 400", r.StatusCode)
 	}
 	if r := settle(ago(6 * day)); r.StatusCode != http.StatusBadRequest {
 		t.Errorf("settlement before the last one: status %d, want 400", r.StatusCode)
@@ -70,5 +75,26 @@ func TestSettlementsFrozenAndPriceHistory(t *testing.T) {
 	// settlement stays 4.00 (10 kWh at the old 0.40); open: s2 5 kWh at 0.40 + s3 2 kWh at 0.50
 	if resp.Settlements[0].AmountEUR != 4 || math.Abs(resp.Open.AmountEUR-3) > 1e-9 {
 		t.Errorf("settled %.2f open %.2f, want 4.00 and 3.00", resp.Settlements[0].AmountEUR, resp.Open.AmountEUR)
+	}
+}
+
+// A payment below or above the amount due carries the difference over.
+func TestSettlementsFor_CarriesPaymentDifference(t *testing.T) {
+	day := func(d int) time.Time { return time.Date(2026, 10, d, 12, 0, 0, 0, time.UTC) }
+	f := func(v float64) *float64 { return &v }
+	guest := store.Guest{Settlements: []store.Settlement{
+		{ID: "a", At: day(10), Totals: &store.SettlementTotals{ChargedKWh: 50, AmountEUR: 20.77}, PaidEUR: f(20)},
+		{ID: "b", At: day(20), Totals: &store.SettlementTotals{ChargedKWh: 40, AmountEUR: 18.4}, PaidEUR: f(25)},
+	}}
+	got, _ := settlementsFor(guest, nil)
+	b := got.Settlements[1]
+	if math.Abs(b.CarryInEUR-0.77) > 1e-9 || math.Abs(b.DueEUR-19.17) > 1e-9 || b.PaidEUR != 25 {
+		t.Errorf("second settlement = %+v, want carry 0.77, due 19.17, paid 25", b)
+	}
+	if math.Abs(got.Open.AmountEUR+5.83) > 1e-9 || math.Abs(got.Open.CarryEUR+5.83) > 1e-9 {
+		t.Errorf("open = %+v, want 5.83 credit", got.Open)
+	}
+	if got.Total.ChargedKWh != 90 || math.Abs(got.Total.CostEUR-39.17) > 1e-9 || got.Total.PaidEUR != 45 {
+		t.Errorf("total = %+v, want 90 kWh, 39.17 cost, 45 paid", got.Total)
 	}
 }

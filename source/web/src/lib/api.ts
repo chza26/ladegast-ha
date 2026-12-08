@@ -62,6 +62,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   'settlement must be after the last settlement': 'Die Abrechnung muss nach der letzten Abrechnung liegen.',
   'prices cannot take effect in the future': 'Neue Preise können nicht in der Zukunft beginnen.',
   'prices must take effect after the last price change': 'Neue Preise müssen nach der letzten Preisänderung beginnen.',
+  'paid amount must not be negative': 'Der bezahlte Betrag darf nicht negativ sein.',
   'internal error': 'Interner Fehler.',
 }
 
@@ -169,8 +170,11 @@ export function viewAsSettlements(id: string): Promise<Settlements> {
 }
 
 /** Records that the guest has paid everything up to `at` (ISO string; server default: now). */
-export function createSettlement(id: string, at?: string): Promise<{ id: string; at: string }> {
-  return request('POST', `${ADMIN_PREFIX}/guests/${id}/settlements`, at ? { at } : {})
+export function createSettlement(id: string, at?: string, paidEUR?: number): Promise<{ id: string; at: string }> {
+  return request('POST', `${ADMIN_PREFIX}/guests/${id}/settlements`, {
+    ...(at ? { at } : {}),
+    ...(paidEUR !== undefined ? { paidEUR } : {}),
+  })
 }
 
 export function deleteSettlement(id: string, settlementId: string): Promise<void> {
