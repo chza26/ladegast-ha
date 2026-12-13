@@ -11,7 +11,7 @@ import (
 // "<client-ip>:<guest-id>") and prunes entries older than window in the
 // same transaction.
 func (s *Store) RecordFailedAttempt(key string, now time.Time, window time.Duration) error {
-	return s.db.Update(func(tx *bolt.Tx) error {
+	return s.d().Update(func(tx *bolt.Tx) error {
 		b := tx.Bucket([]byte(bucketRateLimit))
 		attempts, err := readAttempts(b, key)
 		if err != nil {
@@ -27,7 +27,7 @@ func (s *Store) RecordFailedAttempt(key string, now time.Time, window time.Durat
 // within window before now, pruning older entries as a side effect.
 func (s *Store) CountRecentFailures(key string, now time.Time, window time.Duration) (int, error) {
 	count := 0
-	err := s.db.Update(func(tx *bolt.Tx) error {
+	err := s.d().Update(func(tx *bolt.Tx) error {
 		b := tx.Bucket([]byte(bucketRateLimit))
 		attempts, err := readAttempts(b, key)
 		if err != nil {
@@ -45,7 +45,7 @@ func (s *Store) CountRecentFailures(key string, now time.Time, window time.Durat
 
 // ResetAttempts clears recorded failures for key, e.g. after a successful login.
 func (s *Store) ResetAttempts(key string) error {
-	return s.db.Update(func(tx *bolt.Tx) error {
+	return s.d().Update(func(tx *bolt.Tx) error {
 		b := tx.Bucket([]byte(bucketRateLimit))
 		return b.Delete([]byte(key))
 	})

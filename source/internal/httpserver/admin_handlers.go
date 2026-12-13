@@ -40,6 +40,7 @@ func (s *Server) registerAdminRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET "+s.adminPath("/guests/{id}/sessions"), s.requireAdmin(s.handleAdminGuestSessions))
 	mux.HandleFunc("POST "+s.adminPath("/guests/{id}/adjustments"), s.requireAdmin(s.handleAdminCreateAdjustment))
 	mux.HandleFunc("DELETE "+s.adminPath("/guests/{id}/adjustments/{aid}"), s.requireAdmin(s.handleAdminDeleteAdjustment))
+	s.registerBackupRoutes(mux)
 }
 
 func (s *Server) requireAdmin(next http.HandlerFunc) http.HandlerFunc {
@@ -370,6 +371,9 @@ func (s *Server) handleAdminUpdateGuest(w http.ResponseWriter, r *http.Request) 
 // handleAdminDeleteGuest removes a guest; their link and any session
 // cookie stop working immediately because requireGuest looks the guest up.
 func (s *Server) handleAdminDeleteGuest(w http.ResponseWriter, r *http.Request) {
+	if _, err := s.store.GetGuest(r.PathValue("id")); err == nil {
+		s.safetyBackup("gast-geloescht")
+	}
 	if err := s.store.DeleteGuest(r.PathValue("id")); err != nil {
 		if errors.Is(err, store.ErrNotFound) {
 			writeError(w, http.StatusNotFound, "guest not found")

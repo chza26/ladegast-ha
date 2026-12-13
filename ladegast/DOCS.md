@@ -78,3 +78,17 @@ Bei jedem Start legt das Add-on eine Kopie der Datenbank unter
 `/share/ladegast/ladegast.db` ab. Ist beim ersten Start einer neuen
 Installation noch keine Datenbank vorhanden, wird diese Kopie übernommen
 (Gäste, Links, PINs, Abrechnungen, Admin-Zugang).
+
+Zusätzlich sichert Ladegast selbst nach `/share/ladegast/backups/`:
+
+- jede Nacht um 3 Uhr (war das Gerät aus, beim nächsten Start),
+- vor jedem Update, vor dem Löschen eines Gasts und vor jeder Wiederherstellung.
+
+Aufbewahrt werden die letzten 7 Tage und je eine Sicherung pro Monat für ein
+Jahr. Im Admin-Bereich unter **⚙ Einstellungen → Sicherungen** lassen sich
+Sicherungen anlegen, herunterladen und wiederherstellen. Beim Wiederherstellen
+wird der aktuelle Stand vorher gesichert; ein Neustart ist nicht nötig. Ist die
+letzte Sicherung älter als 2 Tage, erscheint ein Hinweis.
+
+Die Dateien liegen im Ordner `share` von Home Assistant und sind deshalb auch
+in den Home-Assistant-Backups enthalten, sofern der Ordner dort mitgesichert wird.

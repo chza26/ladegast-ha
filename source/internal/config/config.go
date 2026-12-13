@@ -5,6 +5,7 @@ package config
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -16,6 +17,8 @@ type Config struct {
 	PublicPathPrefix string
 	AdminPathPrefix  string
 	DataDir          string
+	// BackupDir holds the automatic and manual backups (default <DataDir>/backups).
+	BackupDir string
 
 	SessionSecret string
 
@@ -69,6 +72,7 @@ func load(getenv func(string) string) (Config, error) {
 		EVCCAPIKey:  getenv("LADEGAST_EVCC_API_KEY"),
 
 		IngressAddr: getenv("LADEGAST_INGRESS_ADDR"),
+		BackupDir:   getenv("LADEGAST_BACKUP_DIR"),
 
 		AdminUsername: getenv("LADEGAST_ADMIN_USERNAME"),
 		AdminPassword: getenv("LADEGAST_ADMIN_PASSWORD"),
@@ -101,6 +105,9 @@ func load(getenv func(string) string) (Config, error) {
 
 	if len(errs) > 0 {
 		return Config{}, fmt.Errorf("invalid configuration:\n  - %s", strings.Join(errs, "\n  - "))
+	}
+	if cfg.BackupDir == "" {
+		cfg.BackupDir = filepath.Join(cfg.DataDir, "backups")
 	}
 	return cfg, nil
 }

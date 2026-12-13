@@ -6,6 +6,7 @@ import AdminLogin from '../components/AdminLogin.vue'
 import AdminGuestForm from '../components/AdminGuestForm.vue'
 import AdminSettings from '../components/AdminSettings.vue'
 import AdminOCPP from '../components/AdminOCPP.vue'
+import AdminBackups from '../components/AdminBackups.vue'
 import AdminUnassigned from '../components/AdminUnassigned.vue'
 import AdminGuestCard from '../components/AdminGuestCard.vue'
 import UpdateNotice from '../components/UpdateNotice.vue'
@@ -25,6 +26,7 @@ const createOpen = ref(false)
 const notice = ref('')
 const noticeLink = ref('')
 const tab = ref<'guests' | 'settings'>('guests')
+const backupStale = ref(false)
 
 // Names of guests currently charging at the wallbox (OCPP), for the live dot.
 const chargingNames = ref(new Set<string>())
@@ -149,6 +151,15 @@ onUnmounted(() => clearInterval(statusTimer))
         </template>
       </div>
       <UpdateNotice />
+      <p
+        v-if="backupStale && tab === 'guests'"
+        role="alert"
+        class="mb-4 rounded-[10px] border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200"
+        data-testid="backup-warning"
+      >
+        ⚠ Seit über 2 Tagen keine Sicherung.
+        <button type="button" class="font-bold underline" @click="tab = 'settings'">Zu den Sicherungen</button>
+      </p>
       <nav class="mb-6 flex gap-1 rounded-xl bg-gray-100 p-1 dark:bg-gray-900" role="tablist">
         <button
           v-for="t in [{ id: 'guests', label: 'Gäste' }, { id: 'settings', label: '⚙ Einstellungen' }] as const"
@@ -191,6 +202,7 @@ onUnmounted(() => clearInterval(statusTimer))
       <div v-show="tab === 'settings'" data-testid="settings-tab">
         <AdminOCPP class="!mt-0" />
         <AdminSettings />
+        <AdminBackups @stale="backupStale = $event" />
       </div>
       <p v-if="error" role="alert" class="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/40 dark:text-red-400">
         {{ error }}

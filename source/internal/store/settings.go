@@ -36,7 +36,7 @@ type Settings struct {
 
 func (s *Store) GetSettings() (Settings, error) {
 	var out Settings
-	err := s.db.View(func(tx *bolt.Tx) error {
+	err := s.d().View(func(tx *bolt.Tx) error {
 		v := tx.Bucket([]byte(bucketSettings)).Get([]byte(settingsKey))
 		if v == nil {
 			return nil
@@ -47,7 +47,24 @@ func (s *Store) GetSettings() (Settings, error) {
 }
 
 func (s *Store) PutSettings(in Settings) error {
-	return s.db.Update(func(tx *bolt.Tx) error {
+	return s.d().Update(func(tx *bolt.Tx) error {
 		return putJSON(tx.Bucket([]byte(bucketSettings)), settingsKey, in)
+	})
+}
+
+// GetMeta and PutMeta store small internal values (e.g. the version that
+// last ran) in the settings bucket, next to the operator settings.
+func (s *Store) GetMeta(key string) (string, error) {
+	var out string
+	err := s.d().View(func(tx *bolt.Tx) error {
+		out = string(tx.Bucket([]byte(bucketSettings)).Get([]byte("meta:" + key)))
+		return nil
+	})
+	return out, err
+}
+
+func (s *Store) PutMeta(key, value string) error {
+	return s.d().Update(func(tx *bolt.Tx) error {
+		return tx.Bucket([]byte(bucketSettings)).Put([]byte("meta:"+key), []byte(value))
 	})
 }

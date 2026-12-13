@@ -123,7 +123,7 @@ type SettlementTotals struct {
 // modifyGuest loads a guest, applies fn and stores the result in one
 // transaction; ErrNotFound if the guest does not exist.
 func (s *Store) modifyGuest(guestID string, fn func(*Guest) error) error {
-	return s.db.Update(func(tx *bolt.Tx) error {
+	return s.d().Update(func(tx *bolt.Tx) error {
 		b := tx.Bucket([]byte(bucketGuests))
 		v := b.Get([]byte(guestID))
 		if v == nil {
@@ -193,7 +193,7 @@ func (s *Store) DeleteSettlement(guestID, settlementID string) error {
 }
 
 func (s *Store) CreateGuest(f Guest) error {
-	return s.db.Update(func(tx *bolt.Tx) error {
+	return s.d().Update(func(tx *bolt.Tx) error {
 		b := tx.Bucket([]byte(bucketGuests))
 		if b.Get([]byte(f.ID)) != nil {
 			return fmt.Errorf("guest %q already exists", f.ID)
@@ -203,7 +203,7 @@ func (s *Store) CreateGuest(f Guest) error {
 }
 
 func (s *Store) UpdateGuest(f Guest) error {
-	return s.db.Update(func(tx *bolt.Tx) error {
+	return s.d().Update(func(tx *bolt.Tx) error {
 		b := tx.Bucket([]byte(bucketGuests))
 		if b.Get([]byte(f.ID)) == nil {
 			return ErrNotFound
@@ -214,7 +214,7 @@ func (s *Store) UpdateGuest(f Guest) error {
 
 func (s *Store) GetGuest(id string) (Guest, error) {
 	var f Guest
-	err := s.db.View(func(tx *bolt.Tx) error {
+	err := s.d().View(func(tx *bolt.Tx) error {
 		b := tx.Bucket([]byte(bucketGuests))
 		v := b.Get([]byte(id))
 		if v == nil {
@@ -226,7 +226,7 @@ func (s *Store) GetGuest(id string) (Guest, error) {
 }
 
 func (s *Store) DeleteGuest(id string) error {
-	return s.db.Update(func(tx *bolt.Tx) error {
+	return s.d().Update(func(tx *bolt.Tx) error {
 		b := tx.Bucket([]byte(bucketGuests))
 		if b.Get([]byte(id)) == nil {
 			return ErrNotFound
@@ -237,7 +237,7 @@ func (s *Store) DeleteGuest(id string) error {
 
 func (s *Store) ListGuests() ([]Guest, error) {
 	var out []Guest
-	err := s.db.View(func(tx *bolt.Tx) error {
+	err := s.d().View(func(tx *bolt.Tx) error {
 		b := tx.Bucket([]byte(bucketGuests))
 		return b.ForEach(func(_, v []byte) error {
 			var f Guest

@@ -9,6 +9,7 @@ import (
 	"time"
 	_ "time/tzdata" // local time (night tariff) also in minimal containers
 
+	"github.com/mafeko/ladegast/internal/backup"
 	"github.com/mafeko/ladegast/internal/config"
 	"github.com/mafeko/ladegast/internal/evcc"
 	"github.com/mafeko/ladegast/internal/hass"
@@ -34,6 +35,22 @@ func main() {
 	}
 	defer st.Close()
 
+	// Backups: a copy before the first start of a new version, then nightly.
+	backups := backup.New(cfg.BackupDir, st)
+	if last, _ := st.GetMeta("version"); last != version {
+		if last != "" && version != "dev" {
+			if b, err := backups.Create("update-" + version); err != nil {
+				log.Printf("backup before update: %v", err)
+			} else {
+				log.Printf("backup: %s vor dem Update von %s angelegt", b.Name, last)
+			}
+		}
+		if err := st.PutMeta("version", version); err != nil {
+			log.Printf("store version: %v", err)
+		}
+	}
+	go backups.Run(context.Background())
+
 	if err := httpserver.EnsureAdminBootstrap(st, cfg); err != nil {
 		log.Fatalf("admin bootstrap: %v", err)
 	}
@@ -45,6 +62,7 @@ func main() {
 
 	evccClient := evcc.NewClient(cfg.EVCCBaseURL, cfg.EVCCAPIKey)
 	srv := httpserver.New(cfg, st, evccClient, assets)
+	srv.SetBackups(backups)
 
 	// OCPP via Home Assistant: only when the HA API is available (inside the
 	// add-on). Whether it records anything is switched in the admin area.

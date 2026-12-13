@@ -232,3 +232,18 @@ export interface OCPPSession {
   solarKWh: number
   gridNightKWh: number
 }
+
+export interface BackupInfo {
+  name: string
+  time: string
+  reason: string
+  size: number
+  stats?: { guests: number; ocppSessions: number; adjustments: number }
+}
+
+export interface Backups {
+  enabled: boolean
+  dir: string
+  items: BackupInfo[]
+  now: string
+}

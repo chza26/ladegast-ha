@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2026.12.10
+- Automatische Sicherung jede Nacht nach /share/ladegast/backups/ (7 Tage plus je eine pro Monat für ein Jahr)
+- Zusätzliche Sicherung vor Updates, vor dem Löschen eines Gasts und vor jeder Wiederherstellung
+- Neuer Bereich „Sicherungen“ in den Einstellungen: jetzt sichern, herunterladen, wiederherstellen ohne Neustart
+- Hinweis im Admin-Bereich, wenn die letzte Sicherung älter als 2 Tage ist
+
 ## 2026.12.9
 - Ladungen von Hand nachtragen (kWh, Betrag, Notiz), z. B. wenn die Wallbox offline war
 - Aufgezeichnete Ladungen korrigieren oder ausblenden, jederzeit zurücksetzbar

@@ -81,7 +81,7 @@ func (a OCPPActive) KWh() float64 { return a.LastMeter - a.StartMeter }
 
 func (s *Store) GetOCPPSettings() (OCPPSettings, error) {
 	var out OCPPSettings
-	err := s.db.View(func(tx *bolt.Tx) error {
+	err := s.d().View(func(tx *bolt.Tx) error {
 		v := tx.Bucket([]byte(bucketSettings)).Get([]byte(ocppSettingsKey))
 		if v == nil {
 			return nil
@@ -92,21 +92,21 @@ func (s *Store) GetOCPPSettings() (OCPPSettings, error) {
 }
 
 func (s *Store) PutOCPPSettings(in OCPPSettings) error {
-	return s.db.Update(func(tx *bolt.Tx) error {
+	return s.d().Update(func(tx *bolt.Tx) error {
 		return putJSON(tx.Bucket([]byte(bucketSettings)), ocppSettingsKey, in)
 	})
 }
 
 // PutOCPPSession creates or replaces a recorded session.
 func (s *Store) PutOCPPSession(o OCPPSession) error {
-	return s.db.Update(func(tx *bolt.Tx) error {
+	return s.d().Update(func(tx *bolt.Tx) error {
 		return putJSON(tx.Bucket([]byte(bucketOCPPSessions)), o.ID, o)
 	})
 }
 
 func (s *Store) GetOCPPSession(id string) (OCPPSession, error) {
 	var o OCPPSession
-	err := s.db.View(func(tx *bolt.Tx) error {
+	err := s.d().View(func(tx *bolt.Tx) error {
 		v := tx.Bucket([]byte(bucketOCPPSessions)).Get([]byte(id))
 		if v == nil {
 			return ErrNotFound
@@ -119,7 +119,7 @@ func (s *Store) GetOCPPSession(id string) (OCPPSession, error) {
 // ListOCPPSessions returns all recorded sessions, newest first.
 func (s *Store) ListOCPPSessions() ([]OCPPSession, error) {
 	var out []OCPPSession
-	err := s.db.View(func(tx *bolt.Tx) error {
+	err := s.d().View(func(tx *bolt.Tx) error {
 		return tx.Bucket([]byte(bucketOCPPSessions)).ForEach(func(_, v []byte) error {
 			var o OCPPSession
 			if err := json.Unmarshal(v, &o); err != nil {
@@ -136,7 +136,7 @@ func (s *Store) ListOCPPSessions() ([]OCPPSession, error) {
 func (s *Store) GetOCPPActive(connector int) (OCPPActive, bool, error) {
 	var a OCPPActive
 	found := false
-	err := s.db.View(func(tx *bolt.Tx) error {
+	err := s.d().View(func(tx *bolt.Tx) error {
 		v := tx.Bucket([]byte(bucketOCPPActive)).Get([]byte(strconv.Itoa(connector)))
 		if v == nil {
 			return nil
@@ -148,13 +148,13 @@ func (s *Store) GetOCPPActive(connector int) (OCPPActive, bool, error) {
 }
 
 func (s *Store) PutOCPPActive(a OCPPActive) error {
-	return s.db.Update(func(tx *bolt.Tx) error {
+	return s.d().Update(func(tx *bolt.Tx) error {
 		return putJSON(tx.Bucket([]byte(bucketOCPPActive)), strconv.Itoa(a.Connector), a)
 	})
 }
 
 func (s *Store) DeleteOCPPActive(connector int) error {
-	return s.db.Update(func(tx *bolt.Tx) error {
+	return s.d().Update(func(tx *bolt.Tx) error {
 		return tx.Bucket([]byte(bucketOCPPActive)).Delete([]byte(strconv.Itoa(connector)))
 	})
 }
@@ -162,7 +162,7 @@ func (s *Store) DeleteOCPPActive(connector int) error {
 // ListOCPPActive returns all sessions currently in progress.
 func (s *Store) ListOCPPActive() ([]OCPPActive, error) {
 	var out []OCPPActive
-	err := s.db.View(func(tx *bolt.Tx) error {
+	err := s.d().View(func(tx *bolt.Tx) error {
 		return tx.Bucket([]byte(bucketOCPPActive)).ForEach(func(_, v []byte) error {
 			var a OCPPActive
 			if err := json.Unmarshal(v, &a); err != nil {

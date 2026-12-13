@@ -62,6 +62,8 @@ fi
 export LADEGAST_ADMIN_ALLOW_REMOTE="$(opt admin_allow_remote false)"
 export LADEGAST_SESSION_SECRET="${SECRET}"
 export LADEGAST_DATA_DIR=/data
+# Automatische und manuelle Sicherungen (Einstellungen → Sicherungen).
+export LADEGAST_BACKUP_DIR=/share/ladegast/backups
 # Seitenleisten-Panel (Ingress); nur der Supervisor darf diesen Port nutzen.
 export LADEGAST_INGRESS_ADDR=":8099"
 # Home-Assistant-API für die OCPP-Sensoren der Wallbox

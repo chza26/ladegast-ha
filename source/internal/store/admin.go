@@ -15,7 +15,7 @@ type Admin struct {
 }
 
 func (s *Store) CreateAdmin(a Admin) error {
-	return s.db.Update(func(tx *bolt.Tx) error {
+	return s.d().Update(func(tx *bolt.Tx) error {
 		b := tx.Bucket([]byte(bucketAdmins))
 		return putJSON(b, a.Username, a)
 	})
@@ -23,7 +23,7 @@ func (s *Store) CreateAdmin(a Admin) error {
 
 func (s *Store) GetAdmin(username string) (Admin, error) {
 	var a Admin
-	err := s.db.View(func(tx *bolt.Tx) error {
+	err := s.d().View(func(tx *bolt.Tx) error {
 		b := tx.Bucket([]byte(bucketAdmins))
 		v := b.Get([]byte(username))
 		if v == nil {
@@ -37,7 +37,7 @@ func (s *Store) GetAdmin(username string) (Admin, error) {
 // HasAnyAdmin reports whether at least one admin account exists.
 func (s *Store) HasAnyAdmin() (bool, error) {
 	found := false
-	err := s.db.View(func(tx *bolt.Tx) error {
+	err := s.d().View(func(tx *bolt.Tx) error {
 		b := tx.Bucket([]byte(bucketAdmins))
 		k, _ := b.Cursor().First()
 		found = k != nil

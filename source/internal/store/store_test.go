@@ -66,7 +66,7 @@ func TestGuestCRUD(t *testing.T) {
 
 func TestListGuests_CorruptData(t *testing.T) {
 	s := openTestStore(t)
-	err := s.db.Update(func(tx *bolt.Tx) error {
+	err := s.d().Update(func(tx *bolt.Tx) error {
 		return tx.Bucket([]byte(bucketGuests)).Put([]byte("broken"), []byte("not json"))
 	})
 	if err != nil {
@@ -206,7 +206,7 @@ func TestCountRecentFailures_CorruptData(t *testing.T) {
 	s := openTestStore(t)
 	key := "1.2.3.4:guest-1"
 
-	err := s.db.Update(func(tx *bolt.Tx) error {
+	err := s.d().Update(func(tx *bolt.Tx) error {
 		return tx.Bucket([]byte(bucketRateLimit)).Put([]byte(key), []byte("not json"))
 	})
 	if err != nil {
@@ -241,7 +241,7 @@ func TestOpen_MigratesLegacyFriendsBucket(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer s.Close()
-	err = s.db.View(func(tx *bolt.Tx) error {
+	err = s.d().View(func(tx *bolt.Tx) error {
 		if tx.Bucket([]byte("friends")) != nil {
 			t.Error("legacy bucket should be gone")
 		}

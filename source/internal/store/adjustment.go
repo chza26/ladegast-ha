@@ -36,14 +36,14 @@ type Adjustment struct {
 }
 
 func (s *Store) PutAdjustment(a Adjustment) error {
-	return s.db.Update(func(tx *bolt.Tx) error {
+	return s.d().Update(func(tx *bolt.Tx) error {
 		return putJSON(tx.Bucket([]byte(bucketAdjustments)), a.ID, a)
 	})
 }
 
 // DeleteAdjustment removes one adjustment; ErrNotFound if it does not exist.
 func (s *Store) DeleteAdjustment(id string) error {
-	return s.db.Update(func(tx *bolt.Tx) error {
+	return s.d().Update(func(tx *bolt.Tx) error {
 		b := tx.Bucket([]byte(bucketAdjustments))
 		if b.Get([]byte(id)) == nil {
 			return ErrNotFound
@@ -54,7 +54,7 @@ func (s *Store) DeleteAdjustment(id string) error {
 
 func (s *Store) GetAdjustment(id string) (Adjustment, error) {
 	var a Adjustment
-	err := s.db.View(func(tx *bolt.Tx) error {
+	err := s.d().View(func(tx *bolt.Tx) error {
 		v := tx.Bucket([]byte(bucketAdjustments)).Get([]byte(id))
 		if v == nil {
 			return ErrNotFound
@@ -67,7 +67,7 @@ func (s *Store) GetAdjustment(id string) (Adjustment, error) {
 // ListAdjustments returns the guest's adjustments, oldest first.
 func (s *Store) ListAdjustments(guestID string) ([]Adjustment, error) {
 	var out []Adjustment
-	err := s.db.View(func(tx *bolt.Tx) error {
+	err := s.d().View(func(tx *bolt.Tx) error {
 		return tx.Bucket([]byte(bucketAdjustments)).ForEach(func(_, v []byte) error {
 			var a Adjustment
 			if err := json.Unmarshal(v, &a); err != nil {

@@ -19,6 +19,8 @@ import type {
   Settings,
   SettingsInput,
   Settlements,
+  Backups,
+  BackupInfo,
 } from './types'
 import { apiUrl } from './runtime'
 
@@ -69,6 +71,13 @@ const ERROR_MESSAGES: Record<string, string> = {
   'invalid start time': 'Ungültiger Zeitpunkt.',
   'note too long': 'Die Notiz ist zu lang (höchstens 200 Zeichen).',
   'adjustment not found': 'Änderung nicht gefunden.',
+  'backups not enabled': 'Sicherungen sind nicht eingerichtet.',
+  'backup failed': 'Sicherung fehlgeschlagen (Speicherplatz prüfen).',
+  'backup not found': 'Sicherung nicht gefunden.',
+  'invalid backup name': 'Ungültiger Name der Sicherung.',
+  'not a ladegast backup': 'Die Datei ist keine gültige Ladegast-Sicherung.',
+  'safety backup failed': 'Die Sicherung des aktuellen Stands ist fehlgeschlagen; es wurde nichts wiederhergestellt.',
+  'restore failed': 'Wiederherstellen fehlgeschlagen.',
   'internal error': 'Interner Fehler.',
 }
 
@@ -233,4 +242,22 @@ export function listOCPPSessions(unassignedOnly = false): Promise<OCPPSession[]>
 
 export function assignOCPPSession(sessionId: string, guestId: string): Promise<OCPPSession> {
   return request('PUT', `${ADMIN_PREFIX}/ocpp/sessions/${encodeURIComponent(sessionId)}/guest`, { guestId })
+}
+
+// --- Backups ---
+
+export function listBackups(): Promise<Backups> {
+  return request('GET', `${ADMIN_PREFIX}/backups`)
+}
+
+export function createBackup(): Promise<BackupInfo> {
+  return request('POST', `${ADMIN_PREFIX}/backups`)
+}
+
+export function restoreBackup(name: string): Promise<{ restored: string; safety: string }> {
+  return request('POST', `${ADMIN_PREFIX}/backups/${encodeURIComponent(name)}/restore`)
+}
+
+export function backupDownloadUrl(name: string): string {
+  return apiUrl(`${ADMIN_PREFIX}/backups/${encodeURIComponent(name)}`)
 }

@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/mafeko/ladegast/internal/backup"
 	"github.com/mafeko/ladegast/internal/config"
 	"github.com/mafeko/ladegast/internal/evcc"
 	"github.com/mafeko/ladegast/internal/ocpp"
@@ -25,6 +26,7 @@ type Server struct {
 	secureCookies bool
 	battery       batteryCache
 	ocpp          *ocpp.Recorder
+	backups       *backup.Manager
 }
 
 func New(cfg config.Config, st *store.Store, evccClient *evcc.Client, assets fs.FS) *Server {
