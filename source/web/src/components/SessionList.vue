@@ -130,22 +130,30 @@ const stateClass: Record<Month['state'], string> = {
                   <span class="font-semibold">{{ dayLabel.format(new Date(it.s.created)) }}</span>
                   <span class="text-gray-500 dark:text-gray-400"> · {{ timeLabel.format(new Date(it.s.created)) }}</span>
                   <span v-if="it.s.running" data-testid="running" class="ml-1.5 rounded bg-emerald-100 px-1 text-[10px] font-bold text-emerald-700 uppercase dark:bg-emerald-900/50 dark:text-emerald-300">läuft</span>
+                  <span v-if="it.s.manual" data-testid="manual" class="ml-1.5 rounded bg-gray-100 px-1 text-[10px] font-bold text-gray-600 uppercase dark:bg-gray-800 dark:text-gray-300" title="Von Hand nachgetragen">✎ nachgetragen</span>
+                  <span v-else-if="it.s.corrected" data-testid="corrected" class="ml-1.5 rounded bg-gray-100 px-1 text-[10px] font-bold text-gray-600 uppercase dark:bg-gray-800 dark:text-gray-300" title="Von Hand korrigiert">✎ korrigiert</span>
                 </span>
                 <span class="text-sm whitespace-nowrap tabular-nums">
                   <span class="text-gray-500 dark:text-gray-400">{{ kwh(it.s.chargedKWh) }}</span>
                   <span class="ml-2 font-bold">{{ formatEUR(it.s.costEUR) }}</span>
                 </span>
               </div>
-              <div class="mt-1.5 flex h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800" data-testid="split-bar" aria-hidden="true">
-                <div class="bg-amber-400" :style="{ width: `${split(it.s).solar}%` }"></div>
-                <div class="bg-slate-500 dark:bg-slate-400" :style="{ width: `${split(it.s).grid}%` }"></div>
-                <div class="bg-violet-600" :style="{ width: `${split(it.s).night}%` }"></div>
-              </div>
-              <p class="mt-1 flex flex-wrap gap-x-3 text-xs text-gray-500 tabular-nums dark:text-gray-400">
-                <span v-if="it.s.solarKWh > 0.005"><span class="mr-1 inline-block size-2 rounded-full bg-amber-400"></span>Sonne {{ kwh(it.s.solarKWh) }}</span>
-                <span v-if="it.s.gridKWh - (it.s.nightKWh ?? 0) > 0.005"><span class="mr-1 inline-block size-2 rounded-full bg-slate-500 dark:bg-slate-400"></span>Netz {{ kwh(it.s.gridKWh - (it.s.nightKWh ?? 0)) }}</span>
-                <span v-if="(it.s.nightKWh ?? 0) > 0.005"><span class="mr-1 inline-block size-2 rounded-full bg-violet-600"></span>Nacht {{ kwh(it.s.nightKWh ?? 0) }}</span>
-              </p>
+              <template v-if="it.s.manual || it.s.corrected">
+                <div class="mt-1.5 h-2 rounded-full bg-gray-300 dark:bg-gray-700" data-testid="split-bar" aria-hidden="true"></div>
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Pauschalpreis, ohne Aufteilung Sonne/Netz</p>
+              </template>
+              <template v-else>
+                <div class="mt-1.5 flex h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800" data-testid="split-bar" aria-hidden="true">
+                  <div class="bg-amber-400" :style="{ width: `${split(it.s).solar}%` }"></div>
+                  <div class="bg-slate-500 dark:bg-slate-400" :style="{ width: `${split(it.s).grid}%` }"></div>
+                  <div class="bg-violet-600" :style="{ width: `${split(it.s).night}%` }"></div>
+                </div>
+                <p class="mt-1 flex flex-wrap gap-x-3 text-xs text-gray-500 tabular-nums dark:text-gray-400">
+                  <span v-if="it.s.solarKWh > 0.005"><span class="mr-1 inline-block size-2 rounded-full bg-amber-400"></span>Sonne {{ kwh(it.s.solarKWh) }}</span>
+                  <span v-if="it.s.gridKWh - (it.s.nightKWh ?? 0) > 0.005"><span class="mr-1 inline-block size-2 rounded-full bg-slate-500 dark:bg-slate-400"></span>Netz {{ kwh(it.s.gridKWh - (it.s.nightKWh ?? 0)) }}</span>
+                  <span v-if="(it.s.nightKWh ?? 0) > 0.005"><span class="mr-1 inline-block size-2 rounded-full bg-violet-600"></span>Nacht {{ kwh(it.s.nightKWh ?? 0) }}</span>
+                </p>
+              </template>
             </li>
           </template>
         </ul>

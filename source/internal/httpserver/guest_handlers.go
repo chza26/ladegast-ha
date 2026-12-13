@@ -182,34 +182,68 @@ func (s *Server) handleGuestSessions(w http.ResponseWriter, r *http.Request, gue
 		writeEVCCError(w, err)
 		return
 	}
-	sort.Slice(own, func(i, j int) bool { return own[i].Created.After(own[j].Created) })
+	writeJSON(w, http.StatusOK, sessionViews(guest, own, false))
+}
 
-	type sessionView struct {
-		Created    time.Time `json:"created"`
-		Finished   time.Time `json:"finished"`
-		ChargedKWh float64   `json:"chargedKWh"`
-		SolarKWh   float64   `json:"solarKWh"`
-		GridKWh    float64   `json:"gridKWh"`
-		NightKWh   float64   `json:"nightKWh"`
-		Running    bool      `json:"running,omitempty"`
-		CostEUR    float64   `json:"costEUR"`
-	}
-	views := make([]sessionView, 0, len(own))
+type sessionView struct {
+	Created    time.Time `json:"created"`
+	Finished   time.Time `json:"finished"`
+	ChargedKWh float64   `json:"chargedKWh"`
+	SolarKWh   float64   `json:"solarKWh"`
+	GridKWh    float64   `json:"gridKWh"`
+	NightKWh   float64   `json:"nightKWh"`
+	Running    bool      `json:"running,omitempty"`
+	CostEUR    float64   `json:"costEUR"`
+	Manual     bool      `json:"manual,omitempty"`    // added by hand
+	Corrected  bool      `json:"corrected,omitempty"` // changed by hand
+	// Admin only: what is needed to change or revert a session.
+	Key          string `json:"key,omitempty"`
+	Hidden       bool   `json:"hidden,omitempty"`
+	AdjustmentID string `json:"adjustmentId,omitempty"`
+	Note         string `json:"note,omitempty"`
+}
+
+// sessionViews renders sessions newest first. Notes and keys are only for
+// the admin.
+func sessionViews(guest store.Guest, sessions []evcc.Session, admin bool) []sessionView {
+	sort.Slice(sessions, func(i, j int) bool { return sessions[i].Created.After(sessions[j].Created) })
+	views := make([]sessionView, 0, len(sessions))
 	pricing := pricingOf(guest)
-	for _, sess := range own {
-		solar, grid := sess.SolarKWh(), sess.GridKWh()
-		views = append(views, sessionView{
+	for _, sess := range sessions {
+		v := sessionView{
 			Created:    sess.Created,
 			Finished:   sess.Finished,
 			ChargedKWh: sess.ChargedEnergy,
-			SolarKWh:   solar,
-			GridKWh:    grid,
+			SolarKWh:   sess.SolarKWh(),
+			GridKWh:    sess.GridKWh(),
 			NightKWh:   sess.NightKWh,
 			Running:    sess.Running,
 			CostEUR:    pricing.Cost(sess),
-		})
+			Manual:     sess.Manual,
+			Corrected:  sess.Corrected,
+		}
+		if admin {
+			v.Key, v.Hidden, v.AdjustmentID, v.Note = sess.Key, sess.Hidden, sess.AdjustmentID, sess.Note
+		}
+		views = append(views, v)
 	}
-	writeJSON(w, http.StatusOK, views)
+	return views
+}
+
+// handleAdminGuestSessions lists all sessions of a guest for editing,
+// hidden ones included.
+func (s *Server) handleAdminGuestSessions(w http.ResponseWriter, r *http.Request) {
+	guest, err := s.store.GetGuest(r.PathValue("id"))
+	if err != nil {
+		writeError(w, http.StatusNotFound, "guest not found")
+		return
+	}
+	all, err := s.guestSessionsWith(r.Context(), guest, 0, true)
+	if err != nil {
+		writeEVCCError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, sessionViews(guest, all, true))
 }
 
 func (s *Server) handleGuestSetMode(w http.ResponseWriter, r *http.Request, guest store.Guest) {

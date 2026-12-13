@@ -4,6 +4,7 @@ import { deleteGuest, regenerateLink, resetPin, updateGuest } from '../lib/api'
 import type { DataSource, Guest, PriceSource } from '../lib/types'
 import { formatTags, parseTags } from '../lib/tags'
 import AdminSettlements from './AdminSettlements.vue'
+import AdminSessionEditor from './AdminSessionEditor.vue'
 import CopyButton from './CopyButton.vue'
 
 const props = defineProps<{ guest: Guest }>()
@@ -28,6 +29,8 @@ const error = ref('')
 const pinFormOpen = ref(false)
 const pinInput = ref('')
 const nameInput = ref<HTMLInputElement | null>(null)
+// Bumped when sessions change, so the settlement box reloads its amounts.
+const billingKey = ref(0)
 
 // A price change applies from a chosen moment (default: now); sessions
 // before keep the old price, settled amounts never change.
@@ -259,9 +262,14 @@ onUnmounted(() => {
           </div>
         </section>
 
+        <section aria-labelledby="sec-sessions" class="space-y-3">
+          <h3 id="sec-sessions" class="label-caps">Ladungen</h3>
+          <AdminSessionEditor :guest="guest" @changed="billingKey++" />
+        </section>
+
         <section aria-labelledby="sec-settle" class="space-y-3">
           <h3 id="sec-settle" class="label-caps">Abrechnung</h3>
-          <AdminSettlements :guest-id="guest.id" :guest-name="guest.name" />
+          <AdminSettlements :key="billingKey" :guest-id="guest.id" :guest-name="guest.name" />
         </section>
 
         <section aria-labelledby="sec-danger" class="space-y-3">

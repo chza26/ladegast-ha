@@ -46,4 +46,14 @@ describe('SessionList', () => {
     expect(w.find('[data-testid="settlement-row"]').text()).toContain('21,75')
     expect(mount(SessionList, { props: { sessions: [] } }).text()).toContain('Keine Ladevorgänge')
   })
+
+  it('marks manual and corrected sessions', () => {
+    const w = mount(SessionList, {
+      props: { sessions: [{ ...s('2026-12-03T18:00:00', 0, 5), manual: true }, { ...s('2026-12-02T18:00:00', 1, 4), corrected: true }] },
+    })
+    expect(w.find('[data-testid="manual"]').text()).toContain('nachgetragen')
+    expect(w.find('[data-testid="corrected"]').text()).toContain('korrigiert')
+    expect(w.text()).toContain('Pauschalpreis')
+  })
 })
+

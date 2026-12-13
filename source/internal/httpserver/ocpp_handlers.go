@@ -3,6 +3,7 @@ package httpserver
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"sort"
 	"strings"
@@ -31,12 +32,39 @@ func (s *Server) registerOCPPRoutes(mux *http.ServeMux) {
 // EVCC guests year limits the request (0 = all); OCPP sessions come from
 // Ladegast's own database, including a session in progress.
 func (s *Server) guestSessions(ctx context.Context, guest store.Guest, year int) ([]evcc.Session, error) {
+	return s.guestSessionsWith(ctx, guest, year, false)
+}
+
+// guestSessionsWith returns the guest's sessions (all years for year 0)
+// with the admin's manual adjustments applied. includeHidden keeps hidden
+// sessions in the list, flagged, for the admin.
+func (s *Server) guestSessionsWith(ctx context.Context, guest store.Guest, year int, includeHidden bool) ([]evcc.Session, error) {
+	raw, err := s.recordedSessions(ctx, guest, year)
+	if err != nil {
+		return nil, err
+	}
+	adj, err := s.store.ListAdjustments(guest.ID)
+	if err != nil {
+		return nil, err
+	}
+	return applyAdjustments(raw, adj, year, includeHidden), nil
+}
+
+func (s *Server) recordedSessions(ctx context.Context, guest store.Guest, year int) ([]evcc.Session, error) {
 	if !guest.UsesOCPP() {
 		sessions, err := s.evcc.Sessions(ctx, year, 0)
 		if err != nil {
 			return nil, err
 		}
-		return s.adjustSessions(ctx, evcc.FilterByVehicle(sessions, guest.VehicleName)), nil
+		own := s.adjustSessions(ctx, evcc.FilterByVehicle(sessions, guest.VehicleName))
+		for i := range own {
+			if own[i].ID != 0 {
+				own[i].Key = fmt.Sprintf("evcc:%d", own[i].ID)
+			} else {
+				own[i].Key = "evcc:t" + own[i].Created.UTC().Format(time.RFC3339)
+			}
+		}
+		return own, nil
 	}
 	recorded, err := s.store.ListOCPPSessions()
 	if err != nil {
@@ -44,8 +72,10 @@ func (s *Server) guestSessions(ctx context.Context, guest store.Guest, year int)
 	}
 	var out []evcc.Session
 	for _, o := range recorded {
-		if o.GuestID == guest.ID {
-			out = append(out, ocppToSession(o.Start, o.End, o.KWh, o.SolarKWh, o.GridNightKWh, false))
+		if o.GuestID == guest.ID && (year == 0 || o.Start.Year() == year) {
+			sess := ocppToSession(o.Start, o.End, o.KWh, o.SolarKWh, o.GridNightKWh, false)
+			sess.Key = "ocpp:" + o.ID
+			out = append(out, sess)
 		}
 	}
 	for _, a := range s.activeFor(guest) {

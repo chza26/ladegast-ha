@@ -40,6 +40,9 @@ type Coster interface {
 
 // Cost returns the price of one session under p.
 func (p Pricing) Cost(s Session) float64 {
+	if s.FixedCost != nil {
+		return *s.FixedCost
+	}
 	if p.UseEVCC {
 		return s.EVCCCost()
 	}

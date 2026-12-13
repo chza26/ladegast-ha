@@ -3,6 +3,7 @@
 // request/response shaping, so every function is directly unit-testable
 // by mocking global fetch.
 import type {
+  AdjustmentInput,
   CreateGuestInput,
   CreatedGuest,
   Dashboard,
@@ -63,6 +64,11 @@ const ERROR_MESSAGES: Record<string, string> = {
   'prices cannot take effect in the future': 'Neue Preise können nicht in der Zukunft beginnen.',
   'prices must take effect after the last price change': 'Neue Preise müssen nach der letzten Preisänderung beginnen.',
   'paid amount must not be negative': 'Der bezahlte Betrag darf nicht negativ sein.',
+  'session lies in a settled period': 'Diese Ladung liegt in einem bereits abgerechneten Zeitraum.',
+  'invalid energy or price': 'Bitte gültige kWh (über 0) und einen Betrag angeben.',
+  'invalid start time': 'Ungültiger Zeitpunkt.',
+  'note too long': 'Die Notiz ist zu lang (höchstens 200 Zeichen).',
+  'adjustment not found': 'Änderung nicht gefunden.',
   'internal error': 'Interner Fehler.',
 }
 
@@ -159,6 +165,18 @@ export function deleteGuest(id: string): Promise<void> {
 
 export function viewAsDashboard(id: string): Promise<Dashboard> {
   return request('GET', `${ADMIN_PREFIX}/guests/${id}/view-as/dashboard`)
+}
+
+export function listGuestSessionsAdmin(id: string): Promise<SessionView[]> {
+  return request('GET', `${ADMIN_PREFIX}/guests/${id}/sessions`)
+}
+
+export function createAdjustment(id: string, input: AdjustmentInput): Promise<{ id: string }> {
+  return request('POST', `${ADMIN_PREFIX}/guests/${id}/adjustments`, input)
+}
+
+export function deleteAdjustment(id: string, adjustmentId: string): Promise<void> {
+  return request('DELETE', `${ADMIN_PREFIX}/guests/${id}/adjustments/${adjustmentId}`)
 }
 
 export function viewAsSessions(id: string): Promise<SessionView[]> {

@@ -24,6 +24,18 @@ type Session struct {
 	NightKWh float64 `json:"-"`
 	// Running marks a session still in progress (OCPP only).
 	Running bool `json:"-"`
+
+	// Key identifies a recorded session for manual corrections, e.g.
+	// "evcc:42" or "ocpp:<id>". Empty for running sessions.
+	Key string `json:"-"`
+	// FixedCost, when set by a manual entry or correction, replaces the
+	// computed price.
+	FixedCost *float64 `json:"-"`
+	// Manual marks a session added by hand, Corrected one changed by hand,
+	// Hidden one left out (only listed to the admin).
+	Manual, Corrected, Hidden bool   `json:"-"`
+	Note                      string `json:"-"`
+	AdjustmentID              string `json:"-"`
 }
 
 // EVCCCost returns the session's cost as calculated by EVCC: Price if set,

@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2026.12.9
+- Ladungen von Hand nachtragen (kWh, Betrag, Notiz), z. B. wenn die Wallbox offline war
+- Aufgezeichnete Ladungen korrigieren oder ausblenden, jederzeit zurücksetzbar
+- Änderungen nur für Ladungen nach der letzten Abrechnung, bezahlte Beträge bleiben unverändert
+- Gäste sehen nachgetragene und korrigierte Ladungen mit einem ✎-Hinweis
+
 ## 2026.12.8
 - Beim Bezahlen den tatsächlich überwiesenen Betrag eintragen
 - Fehlbeträge bleiben offen, Überzahlungen werden als Guthaben verrechnet

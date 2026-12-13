@@ -47,6 +47,24 @@ export interface SessionView {
   /** Session still in progress (OCPP only). */
   running?: boolean
   costEUR: number
+  /** Added by hand by the admin. */
+  manual?: boolean
+  /** Energy/price changed by hand by the admin. */
+  corrected?: boolean
+  /** Admin only: identify the session for changes. */
+  key?: string
+  hidden?: boolean
+  adjustmentId?: string
+  note?: string
+}
+
+export interface AdjustmentInput {
+  kind: 'add' | 'edit' | 'hide'
+  target?: string
+  start?: string
+  kWh?: number
+  priceEUR?: number
+  note?: string
 }
 
 export interface GuestStatus {

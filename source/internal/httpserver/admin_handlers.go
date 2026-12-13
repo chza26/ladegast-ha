@@ -37,6 +37,9 @@ func (s *Server) registerAdminRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("PUT "+s.adminPath("/settings"), s.requireAdmin(s.handleAdminPutSettings))
 	mux.HandleFunc("POST "+s.adminPath("/guests/{id}/settlements"), s.requireAdmin(s.handleAdminCreateSettlement))
 	mux.HandleFunc("DELETE "+s.adminPath("/guests/{id}/settlements/{sid}"), s.requireAdmin(s.handleAdminDeleteSettlement))
+	mux.HandleFunc("GET "+s.adminPath("/guests/{id}/sessions"), s.requireAdmin(s.handleAdminGuestSessions))
+	mux.HandleFunc("POST "+s.adminPath("/guests/{id}/adjustments"), s.requireAdmin(s.handleAdminCreateAdjustment))
+	mux.HandleFunc("DELETE "+s.adminPath("/guests/{id}/adjustments/{aid}"), s.requireAdmin(s.handleAdminDeleteAdjustment))
 }
 
 func (s *Server) requireAdmin(next http.HandlerFunc) http.HandlerFunc {
