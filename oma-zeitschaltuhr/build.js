@@ -1,11 +1,7 @@
 #!/usr/bin/env node
-// Baut die zwei Dateien für den Shelly:
-//   zeitschaltuhr-seite.js – die eigentliche Seite (als JS-Kommentar). Wird als zweites Skript "zeitschaltuhr-seite"
-//                           auf dem Plug gespeichert, aber NIE gestartet (liegt nur im
-//                           Flash, braucht keinen Skript-Arbeitsspeicher).
-//   zeitschaltuhr.js      – winziges laufendes Skript. Liefert unter /script/<Nr>/zeitschaltuhr
-//                           einen kleinen Lader aus, der die Seite per Script.GetCode
-//                           im Browser nachlädt.
+// Baut die zwei Dateien für den Shelly (Anleitung: README.md):
+//   zeitschaltuhr.js       – kleines laufendes Skript, liefert /script/<Nr>/zeitschaltuhr aus
+//   zeitschaltuhr-seite.js – die Seite; wird als zweites Skript nur gespeichert, nie gestartet
 // Aufruf: node build.js
 "use strict";
 const fs = require("fs");
@@ -27,58 +23,34 @@ let html = src.replace(/(<script>)([\s\S]*?)(<\/script>)|([\s\S]+?)(?=<script>|$
 html = html.split("\n").map((l) => l.trim()).filter(Boolean).join("\n") + "\n";
 if (/[^\x00-\x7f]/.test(html)) throw new Error("Seite enthält noch Nicht-ASCII-Zeichen");
 if (html.includes("*/")) throw new Error("Seite darf kein */ enthalten");
+// Die Seite steckt in einem JS-Kommentar. Die erste Zeile beendet das Skript sofort
+// (die), falls es doch gestartet wird - so wird der Rest nie ausgeführt.
+const pageScript = '/* Zeitschaltuhr: Seite. NICHT starten - wird nur gelesen. */ die("Nicht starten! Dieses Skript enthaelt nur die Seite.");\n/*\n' + html + "*/\n";
 
-// Die Seite steckt in einem JS-Kommentar: So ist das Skript "zeitschaltuhr-seite" gültiges
-// JavaScript und tut nichts, falls der Plug es doch einmal startet.
-const pageScript = "/* Zeitschaltuhr: Seite. Dieses Skript NICHT starten - es wird nur gelesen. */\n/*\n" + html + "*/\n";
-
-// Lader: sucht das Skript "zeitschaltuhr-seite", liest dessen Inhalt stückweise und zeigt ihn an.
-// Wichtig: Der Shelly wertet in Zeichenketten keine Escape-Folgen (\n, \") aus. Der Lader
-// ist deshalb eine einzige Zeile ohne Backslash und ohne doppelte Anführungszeichen.
+// Lader: klein halten, der Plug hat wenig Skript-Speicher. Er
+//  - liest die eigene Skript-Nummer aus der Adresse (/script/<Nr>/zeitschaltuhr),
+//  - sucht unter den ANDEREN Skripten das mit "Zeitschaltuhr: Seite" am Anfang (Name egal),
+//  - lädt es stückweise per Script.GetCode und zeigt es an.
+// Der Shelly wertet in Zeichenketten keine Escape-Folgen (\n, \") aus: deshalb eine Zeile
+// ohne Backslash und ohne doppelte Anführungszeichen.
 const loader = [
-  "<!DOCTYPE html><html lang='de'><head><meta charset='utf-8'>",
-  "<meta name='viewport' content='width=device-width,initial-scale=1'>",
-  "<meta name='mobile-web-app-capable' content='yes'><meta name='apple-mobile-web-app-capable' content='yes'>",
-  "<title>Zeitschaltuhr</title></head>",
-  "<body style='font:24px system-ui,sans-serif;text-align:center;padding:40px 16px'>",
-  "<p id='m'>Einen Moment ...</p><p id='s' style='font-size:16px;color:#888'></p><script>",
-  // @@ME@@ wird beim Ausliefern durch die Nummer des laufenden Skripts ersetzt.
-  "var me=Number('@@ME@@'),done=0;function st(t){document.getElementById('s').textContent=t}",
-  "function get(u){return fetch(u,{cache:'no-store'}).then(function(r){if(!r.ok)throw{message:'HTTP '+r.status+' bei '+u};return r.json()}).then(function(j){if(j&&j.code&&j.message)throw j;return j})}",
-  "function fail(e,t){if(done)return;done=1;var m=document.getElementById('m');m.textContent=t||'Steckdose nicht erreichbar. Ist das Handy im WLAN?';",
-  "st(e&&e.message||String(e));",
-  "var b=document.createElement('button');b.textContent='Nochmal versuchen';b.style.cssText='display:block;margin:24px auto;font:inherit;padding:16px 24px;border:0;border-radius:12px;background:#b91c1c;color:#fff';",
-  "b.onclick=function(){location.reload()};m.appendChild(b)}",
-  "window.onerror=function(m){fail({message:m})};window.onunhandledrejection=function(e){fail(e.reason)};",
-  "setTimeout(function(){fail({message:'Zeitueberschreitung: '+document.getElementById('s').textContent})},15000);",
-  // Seite am Inhalt erkennen (Name egal), nie das eigene Skript.
-  "function isPage(d){return d.indexOf('<!DOCTYPE')==0||(d.indexOf('/*')==0&&d.indexOf('Zeitschaltuhr: Seite')>0)}",
-  "function code(id,o,n){return get('/rpc/Script.GetCode?id='+id+'&offset='+o+'&len='+n).then(function(g){if(typeof g.data!='string')throw{message:'Unerwartete Antwort von Script.GetCode'};return g})}",
-  "function find(l,i){if(i>=l.length)throw{nopage:1,message:'Es fehlt ein zweites Skript mit dem Inhalt von zeitschaltuhr-seite.js'};",
-  "st('Suche Seite ... Skript '+l[i].id);return code(l[i].id,0,80).then(function(g){return isPage(g.data)?l[i].id:find(l,i+1)})}",
-  "function more(id,o,c){st('Lade Seite ... '+o+' Zeichen');return code(id,o,2048).then(function(g){c+=g.data;return g.left>0&&g.data.length?more(id,o+g.data.length,c):c})}",
-  "function load(){st('Suche Seite ...');get('/rpc/Script.List').then(function(r){",
-  "var l=(r.scripts||[]).filter(function(x){return x.id!=me});return find(l,0)}).then(function(id){return more(id,0,'')})",
-  ".then(function(c){if(done)return;var a=c.indexOf('<!DOCTYPE'),b=c.lastIndexOf('*/');if(a<0)throw{message:'Skript-Inhalt ist keine Seite'};",
-  "done=1;c=c.slice(a,b>a?b:c.length);document.open();document.write(c);document.close()})",
-  ".catch(function(e){fail(e,e&&e.nopage?'Die Seite fehlt noch auf der Steckdose.':'')})}",
-  "load()</script></body></html>",
+  "<!DOCTYPE html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>",
+  "<title>Zeitschaltuhr</title><body style='font:24px sans-serif;text-align:center;padding:40px 16px'>",
+  "<p id=m>Einen Moment ...</p><script>",
+  "var me=location.pathname.split('/')[2],m=document.getElementById('m'),c='';",
+  "function g(u){return fetch('/rpc/'+u,{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j.code&&j.message)throw j.message;return j})}",
+  "function f(t){m.innerHTML=t+'<br><br><button style=font-size:24px onclick=location.reload()>Nochmal versuchen</button>'}",
+  "function k(l,i){if(i>=l.length)throw 'nopage';return g('Script.GetCode?id='+l[i].id+'&len=80').then(function(d){return d.data.indexOf('Zeitschaltuhr: Seite')>0?n(l[i].id,0):k(l,i+1)})}",
+  "function n(id,o){return g('Script.GetCode?id='+id+'&offset='+o+'&len=2048').then(function(d){c+=d.data;if(d.left>0&&d.data.length)return n(id,o+d.data.length);",
+  "c=c.slice(c.indexOf('<!DOCTYPE'),c.lastIndexOf('*/'));document.open();document.write(c);document.close()})}",
+  "g('Script.List').then(function(r){return k(r.scripts.filter(function(x){return x.id!=me}),0)}).catch(function(e){",
+  "f(e=='nopage'?'Die Seite fehlt noch auf der Steckdose: zweites Skript mit zeitschaltuhr-seite.js anlegen.':'Steckdose nicht erreichbar. Ist das Handy im WLAN?<br><small>'+e+'</small>')})",
+  "</script>",
 ].join("");
-if (/[^\x20-\x7e]|[\\"]/.test(loader)) throw new Error("Lader darf nur ASCII ohne Backslash und ohne \" enthalten");
+if (/[^\x20-\x7e]|[\\"]/.test(loader)) throw new Error('Lader darf nur ASCII ohne Backslash und ohne " enthalten');
 
-const script = `// Zeitschaltuhr fuer Shelly Plug S Gen3 - laufendes Skript (Name egal, z.B. "Zeitschaltuhr")
-// Erzeugt mit build.js - nicht von Hand bearbeiten.
-// Die Seite selbst liegt in einem zweiten Skript (Inhalt: zeitschaltuhr-seite.js, Name egal).
-// Aufruf auf dem Handy:  http://<IP-des-Plugs>/script/<Nr-dieses-Skripts>/zeitschaltuhr
-
-HTTPServer.registerEndpoint("zeitschaltuhr", function (request, response) {
-  response.code = 200;
-  response.headers = [["Content-Type", "text/html; charset=utf-8"], ["Cache-Control", "no-cache"]];
-  response.body = "${loader.replace("@@ME@@", '" + Shelly.getCurrentScriptId() + "')}";
-  response.send();
-});
-
-print("Zeitschaltuhr bereit: /script/" + Shelly.getCurrentScriptId() + "/zeitschaltuhr");
+// Laufendes Skript: ohne Kommentare, damit es möglichst wenig Speicher braucht.
+const script = `HTTPServer.registerEndpoint("zeitschaltuhr",function(q,r){r.code=200;r.headers=[["Content-Type","text/html"]];r.body="${loader}";r.send()});
 `;
 
 fs.writeFileSync(path.join(__dirname, "zeitschaltuhr.js"), script);

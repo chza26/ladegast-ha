@@ -40,8 +40,11 @@ Seite gespeichert ist. Die Namen sind egal – die Seite wird am Inhalt erkannt.
    zeigen. Die `"id"` des laufenden Skripts (`"running":true`, Inhalt aus
    `zeitschaltuhr.js`) ist die Nummer für die Adresse.
 
-Läuft das Seiten-Skript doch (grüner Status), einfach **Stop** drücken und
-„Run on startup“ ausschalten. Es schadet nicht, belegt aber unnötig Speicher.
+**Das Seiten-Skript nie starten** und bei ihm „Run on startup“ **ausschalten**.
+Wird es doch gestartet, beendet es sich sofort mit „Nicht starten!“ – aber der
+Plug hat wenig Skript-Speicher, und es kann das laufende Skript mit
+„out of memory“ mitreißen. Dann: Seiten-Skript stoppen, laufendes Skript
+wieder starten.
 
 **3. Auf Omas Handy**
 1. `http://192.168.178.50/script/2/zeitschaltuhr` öffnen (IP und Nummer des Skripts `Zeitschaltuhr` anpassen).

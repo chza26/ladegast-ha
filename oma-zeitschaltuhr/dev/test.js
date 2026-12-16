@@ -75,11 +75,10 @@ const { createMock } = require("./mock-shelly");
   const fs = require("fs"), path = require("path");
   const loaderCode = fs.readFileSync(path.join(__dirname, "..", "zeitschaltuhr.js"), "utf8");
   const pageCode = fs.readFileSync(path.join(__dirname, "..", "zeitschaltuhr-seite.js"), "utf8");
-  const oldPage = fs.readFileSync(path.join(__dirname, "..", "src", "page.html"), "utf8").replace(/[^\x00-\x7f]/g, "?");
   const cases = [
     ["nur Lader, falsch benannt", [{ name: "zeitschaltuhr-seite", code: loaderCode, running: true }], "Die Seite fehlt noch"],
     ["Seite zuerst, beliebige Namen", [{ name: "abc", code: pageCode, running: true }, { name: "xyz", code: loaderCode, running: true }], null],
-    ["fremdes Skript + alte HTML-Seite", [{ name: "x", code: "print(1)" }, { name: "oma", code: loaderCode, running: true }, { name: "oma-seite", code: oldPage }], null],
+    ["fremdes Skript davor", [{ name: "x", code: "print(1)" }, { name: "oma", code: loaderCode, running: true }, { name: "oma-seite", code: pageCode }], null],
   ];
   for (const [label, scripts, expectMsg] of cases) {
     const m = createMock({ scripts });

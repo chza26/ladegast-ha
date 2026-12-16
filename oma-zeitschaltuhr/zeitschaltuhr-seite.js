@@ -1,4 +1,4 @@
-/* Zeitschaltuhr: Seite. Dieses Skript NICHT starten - es wird nur gelesen. */
+/* Zeitschaltuhr: Seite. NICHT starten - wird nur gelesen. */ die("Nicht starten! Dieses Skript enthaelt nur die Seite.");
 /*
 <!DOCTYPE html>
 <html lang="de">
