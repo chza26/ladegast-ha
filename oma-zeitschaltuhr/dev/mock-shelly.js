@@ -36,6 +36,12 @@ function createMock(opts = {}) {
 
   const methods = {
     "Script.List": () => ({ scripts: scripts.map(({ code, ...x }) => x) }),
+    "Script.PutCode": (p) => {
+      const sc = scripts.find((x) => x.id === p.id);
+      if (!sc) throw { code: -105, message: `Argument 'id', value ${p.id} not found!` };
+      sc.code = (p.append ? sc.code : "") + p.code;
+      return { len: sc.code.length };
+    },
     "Script.GetCode": (p) => {
       const sc = scripts.find((x) => x.id === p.id);
       if (!sc) throw { code: -105, message: `Argument 'id', value ${p.id} not found!` };

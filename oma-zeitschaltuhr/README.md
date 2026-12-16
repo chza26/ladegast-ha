@@ -46,6 +46,14 @@ Plug hat wenig Skript-Speicher, und es kann das laufende Skript mit
 „out of memory“ mitreißen. Dann: Seiten-Skript stoppen, laufendes Skript
 wieder starten.
 
+**Falls die Seite beim Einfügen abgeschnitten wird** (Meldung „Die Seite fehlt
+noch“, obwohl das zweite Skript da ist): Der Skript-Editor des Plugs verschluckt
+bei großen Texten manchmal den Anfang. Dann die Seite direkt hochladen:
+am PC in Chrome `http://192.168.178.50` öffnen → **F12** → **Console** → den
+Inhalt von [`seite-hochladen.js`](seite-hochladen.js) einfügen (vorher ggf.
+`allow pasting` eintippen) → Enter. Am Anfang steht `id=2`: das ist die Nummer
+des Seiten-Skripts, ggf. anpassen. Es erscheint `FERTIG: 9109 Zeichen hochgeladen`.
+
 **3. Auf Omas Handy**
 1. `http://192.168.178.50/script/2/zeitschaltuhr` öffnen (IP und Nummer des Skripts `Zeitschaltuhr` anpassen).
 2. Chrome: Menü ⋮ → **Zum Startbildschirm hinzufügen**.
