@@ -35,18 +35,26 @@ if (html.includes("*/")) throw new Error("Seite darf kein */ enthalten");
 const pageScript = "/* Zeitschaltuhr: Seite. Dieses Skript NICHT starten - es wird nur gelesen. */\n/*\n" + html + "*/\n";
 
 // Lader: sucht das Skript "zeitschaltuhr-seite", liest dessen Inhalt stückweise und zeigt ihn an.
-const loader = `<!DOCTYPE html><html lang="de"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
-<title>Zeitschaltuhr</title></head>
-<body style="font:24px system-ui,sans-serif;text-align:center;padding:40px 16px">
-<p id="m">Einen Moment ...</p>
-<script>
-function rpc(m,p){return fetch("/rpc",{method:"POST",body:JSON.stringify({id:1,method:m,params:p})}).then(function(r){return r.json()}).then(function(j){if(j.error)throw j.error;return j.result})}
-function go(){rpc("Script.List",{}).then(function(r){var s=r.scripts.filter(function(x){return x.name=="${PAGE_SCRIPT_NAME}"||x.name=="${OLD_PAGE_SCRIPT_NAME}"})[0];if(!s)throw{message:"Skript ${PAGE_SCRIPT_NAME} fehlt"};var c="";function more(o){return rpc("Script.GetCode",{id:s.id,offset:o}).then(function(g){c+=g.data;return g.left>0&&g.data.length?more(o+g.data.length):c})}return more(0)}).then(function(c){var a=c.indexOf("<!DOCTYPE"),b=c.lastIndexOf("*/");c=c.slice(a<0?0:a,b>a?b:c.length);document.open();document.write(c);document.close()},function(e){document.getElementById("m").innerHTML="Steckdose nicht erreichbar.<br>Ist das Handy im WLAN?<br><br><button onclick='location.reload()' style='font:inherit;padding:16px 24px;border:0;border-radius:12px;background:#b91c1c;color:#fff'>Nochmal versuchen</button><br><br><small style='color:#888'>"+(e&&e.message||"")+"</small>"})}
-go();
-</script></body></html>`;
-if (/[^\x00-\x7f]/.test(loader)) throw new Error("Lader enthält Nicht-ASCII-Zeichen");
+// Wichtig: Der Shelly wertet in Zeichenketten keine Escape-Folgen (\n, \") aus. Der Lader
+// ist deshalb eine einzige Zeile ohne Backslash und ohne doppelte Anführungszeichen.
+const loader = [
+  "<!DOCTYPE html><html lang='de'><head><meta charset='utf-8'>",
+  "<meta name='viewport' content='width=device-width,initial-scale=1'>",
+  "<meta name='mobile-web-app-capable' content='yes'><meta name='apple-mobile-web-app-capable' content='yes'>",
+  "<title>Zeitschaltuhr</title></head>",
+  "<body style='font:24px system-ui,sans-serif;text-align:center;padding:40px 16px'>",
+  "<p id='m'>Einen Moment ...</p><script>",
+  "function rpc(m,p){return fetch('/rpc',{method:'POST',body:JSON.stringify({id:1,method:m,params:p})}).then(function(r){return r.json()}).then(function(j){if(j.error)throw j.error;return j.result})}",
+  "function fail(e){var m=document.getElementById('m');m.textContent='Steckdose nicht erreichbar. Ist das Handy im WLAN? '+(e&&e.message||'');",
+  "var b=document.createElement('button');b.textContent='Nochmal versuchen';b.style.cssText='display:block;margin:24px auto;font:inherit;padding:16px 24px;border:0;border-radius:12px;background:#b91c1c;color:#fff';",
+  "b.onclick=function(){location.reload()};m.appendChild(b)}",
+  `function load(){rpc('Script.List',{}).then(function(r){var s=r.scripts.filter(function(x){return x.name=='${PAGE_SCRIPT_NAME}'||x.name=='${OLD_PAGE_SCRIPT_NAME}'})[0];`,
+  `if(!s)throw{message:'Skript ${PAGE_SCRIPT_NAME} fehlt'};var c='';`,
+  "function more(o){return rpc('Script.GetCode',{id:s.id,offset:o}).then(function(g){c+=g.data;return g.left>0&&g.data.length?more(o+g.data.length):c})}return more(0)})",
+  ".then(function(c){var a=c.indexOf('<!DOCTYPE'),b=c.lastIndexOf('*/');c=c.slice(a<0?0:a,b>a?b:c.length);document.open();document.write(c);document.close()},fail)}",
+  "load()</script></body></html>",
+].join("");
+if (/[^\x20-\x7e]|[\\"]/.test(loader)) throw new Error("Lader darf nur ASCII ohne Backslash und ohne \" enthalten");
 
 const script = `// Zeitschaltuhr fuer Shelly Plug S Gen3 - laufendes Skript (Name egal, z.B. "Zeitschaltuhr")
 // Erzeugt mit build.js - nicht von Hand bearbeiten.
@@ -56,7 +64,7 @@ const script = `// Zeitschaltuhr fuer Shelly Plug S Gen3 - laufendes Skript (Nam
 HTTPServer.registerEndpoint("zeitschaltuhr", function (request, response) {
   response.code = 200;
   response.headers = [["Content-Type", "text/html; charset=utf-8"], ["Cache-Control", "no-cache"]];
-  response.body = ${JSON.stringify(loader)};
+  response.body = "${loader}";
   response.send();
 });
 
