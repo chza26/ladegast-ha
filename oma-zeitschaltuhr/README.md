@@ -30,7 +30,7 @@ Skript läuft und lädt sie bei Bedarf.
 
 1. Im Browser (Handy oder Laptop im selben WLAN) `http://192.168.178.50` öffnen.
 2. Links **Scripts** → **Create script**, Name genau: **`oma-seite`**.
-   Den kompletten Inhalt von [`oma-seite.html`](oma-seite.html) hineinkopieren →
+   Den kompletten Inhalt von [`oma-seite.js`](oma-seite.js) hineinkopieren →
    **Save**. **Nicht** starten und **kein** „Run on startup“.
 3. Noch einmal **Create script**, Name: `oma`.
    Den Inhalt von [`oma-zeitschaltuhr.js`](oma-zeitschaltuhr.js) hineinkopieren →
@@ -41,6 +41,9 @@ Skript läuft und lädt sie bei Bedarf.
 
 Falls vom ersten Versuch noch ein Skript mit „ran out of memory“ da ist:
 vorher löschen (oder seinen Inhalt ersetzen).
+
+Läuft `oma-seite` doch (grüner Status), einfach **Stop** drücken und
+„Run on startup“ ausschalten. Es schadet nicht, belegt aber unnötig Speicher.
 
 **3. Auf Omas Handy**
 1. `http://192.168.178.50/script/2/oma` öffnen (IP und Nummer des Skripts `oma` anpassen).
@@ -67,7 +70,7 @@ Fertig: Oma tippt nur noch auf das Symbol.
 Die Seite steht in [`src/page.html`](src/page.html). Danach neu bauen:
 
 ```bash
-node build.js                 # erzeugt oma-seite.html und oma-zeitschaltuhr.js
+node build.js                 # erzeugt oma-seite.js und oma-zeitschaltuhr.js
 node dev/mock-shelly.js       # Test-Shelly: http://localhost:8080/script/1/oma
 node dev/test.js              # automatischer Test im Browser (braucht Playwright)
 ```

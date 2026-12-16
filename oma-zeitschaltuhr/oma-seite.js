@@ -1,3 +1,5 @@
+/* Oma-Zeitschaltuhr: Seite. Dieses Skript NICHT starten - es wird nur gelesen. */
+/*
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -213,3 +215,4 @@ setInterval(loadStatus, 5000);
 </script>
 </body>
 </html>
+*/

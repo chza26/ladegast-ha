@@ -19,7 +19,7 @@ function createMock() {
     ],
     failNext: 0,
   };
-  const pageCode = fs.readFileSync(path.join(__dirname, "..", "oma-seite.html"), "utf8");
+  const pageCode = fs.readFileSync(path.join(__dirname, "..", "oma-seite.js"), "utf8");
   const scripts = [
     { id: 1, name: "oma", enable: true, running: true },
     { id: 2, name: "oma-seite", enable: false, running: false },
