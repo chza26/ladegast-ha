@@ -96,6 +96,38 @@ const { createMock } = require("./mock-shelly");
     m.server.close();
   }
 
+  // Einrichtung per einrichten.js: leerer Shelly (mit fremdem Skript) → alles angelegt;
+  // zweiter Lauf aktualisiert nur.
+  {
+    const m = createMock({ scripts: [{ name: "fremd", code: "print(1)", running: true }] });
+    await new Promise((r) => m.server.listen(0, r));
+    const base = `http://localhost:${m.server.address().port}`;
+    const p3 = await browser.newPage();
+    const logs = [];
+    p3.on("console", (x) => logs.push(x.text()));
+    await p3.route("https://raw.githubusercontent.com/**", (route) => {
+      const f = route.request().url().split("/").pop();
+      route.fulfill({ body: fs.readFileSync(path.join(__dirname, "..", f), "utf8"), headers: { "access-control-allow-origin": "*" } });
+    });
+    await p3.goto(base + "/rpc/Script.List");
+    const snippet = fs.readFileSync(path.join(__dirname, "..", "einrichten.js"), "utf8");
+    for (let run = 0; run < 2; run++) {
+      logs.length = 0;
+      await p3.evaluate(snippet);
+      await p3.waitForFunction(() => true);
+      for (let i = 0; i < 50 && !logs.some((l) => /FERTIG|FEHLER/.test(l)); i++) await p3.waitForTimeout(100);
+      const done = logs.find((l) => /FERTIG|FEHLER/.test(l)) || "";
+      assert.match(done, /FERTIG.*\/script\/3\/zeitschaltuhr/, logs.join(" | "));
+    }
+    assert.deepStrictEqual(m.scripts.map((x) => [x.id, x.name, x.enable, x.running]),
+      [[1, "fremd", true, true], [2, "Zeitschaltuhr-Seite", false, false], [3, "Zeitschaltuhr", true, true]]);
+    await p3.goto(base + "/script/3/zeitschaltuhr");
+    await p3.waitForSelector("#btnOn", { timeout: 5000 });
+    console.log("ok: einrichten.js (neu + Aktualisierung)");
+    await p3.close();
+    m.server.close();
+  }
+
   if (process.argv[2]) await page.screenshot({ path: process.argv[2], fullPage: true });
   assert.deepStrictEqual(errors, []);
   await browser.close();

@@ -27,18 +27,32 @@ function createMock(opts = {}) {
     { name: "zeitschaltuhr-seite", code: pageCode, running: false },
   ]).map((x, i) => ({ id: i + 1, enable: !!x.running, running: !!x.running, name: x.name, code: x.code }));
   const endpoints = {};
-  const meId = (scripts.find((x) => x.code === loaderCode) || { id: 1 }).id;
-  new Function("HTTPServer", "Shelly", "print", loaderCode)(
+  let meId = (scripts.find((x) => x.code === loaderCode && x.running) || { id: 1 }).id;
+  const runLoader = (code) => new Function("HTTPServer", "Shelly", "print", code)(
     { registerEndpoint: (name, cb) => { endpoints[name] = cb; } },
     { getCurrentScriptId: () => meId },
     () => {}
   );
+  if (scripts.some((x) => x.running && x.code === loaderCode)) runLoader(loaderCode);
 
   const methods = {
     "Script.List": () => ({ scripts: scripts.map(({ code, ...x }) => x) }),
+    "Script.Create": (p) => {
+      const id = scripts.reduce((m, x) => Math.max(m, x.id), 0) + 1;
+      scripts.push({ id, name: p.name, enable: false, running: false, code: "" });
+      return { id };
+    },
+    "Script.Stop": (p) => { const sc = scripts.find((x) => x.id === p.id); sc.running = false; return { was_running: true }; },
+    "Script.Start": (p) => {
+      const sc = scripts.find((x) => x.id === p.id); sc.running = true;
+      if (sc.code.includes("registerEndpoint")) { meId = sc.id; runLoader(sc.code); }
+      return { was_running: false };
+    },
+    "Script.SetConfig": (p) => { scripts.find((x) => x.id === p.id).enable = !!p.config.enable; return { restart_required: false }; },
     "Script.PutCode": (p) => {
       const sc = scripts.find((x) => x.id === p.id);
       if (!sc) throw { code: -105, message: `Argument 'id', value ${p.id} not found!` };
+      if (sc.running) throw { code: -103, message: "Script is running" };
       sc.code = (p.append ? sc.code : "") + p.code;
       return { len: sc.code.length };
     },
@@ -106,7 +120,7 @@ function createMock(opts = {}) {
     res.writeHead(404);
     res.end();
   });
-  return { server, state, meId };
+  return { server, state, get meId() { return meId; }, scripts };
 }
 
 module.exports = { createMock };
