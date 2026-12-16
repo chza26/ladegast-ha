@@ -63,6 +63,19 @@ function createMock() {
       } };
       return cb({ method: "GET", query: "" }, r);
     }
+    if (req.method === "GET" && req.url.startsWith("/rpc/")) {
+      // GET /rpc/Methode?param=wert  (Werte als JSON, sonst Text) – wie beim echten Gerät
+      const u = new URL(req.url, "http://x");
+      const params = {};
+      for (const [k, v] of u.searchParams) { try { params[k] = JSON.parse(v); } catch { params[k] = v; } }
+      let out;
+      try {
+        if (!methods[u.pathname.slice(5)]) throw { code: 404, message: "No handler" };
+        out = methods[u.pathname.slice(5)](params);
+      } catch (e) { out = { code: e.code, message: e.message }; }
+      res.writeHead(200, { "Content-Type": "application/json" });
+      return res.end(JSON.stringify(out));
+    }
     if (req.method === "POST" && req.url === "/rpc") {
       let body = "";
       req.on("data", (c) => (body += c));

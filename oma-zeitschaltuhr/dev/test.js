@@ -75,11 +75,7 @@ const { createMock } = require("./mock-shelly");
   const p2 = await browser.newPage();
   const { server: s2 } = createMock();
   await new Promise((r) => s2.listen(0, r));
-  await p2.route("**/rpc", async (route) => {
-    const body = JSON.parse(route.request().postData());
-    if (body.method === "Script.List") return route.fulfill({ json: { id: 1, result: { scripts: [] } } });
-    return route.continue();
-  });
+  await p2.route("**/rpc/Script.List", (route) => route.fulfill({ json: { scripts: [] } }));
   await p2.goto(`http://localhost:${s2.address().port}/script/1/zeitschaltuhr`);
   await p2.waitForSelector("text=Skript zeitschaltuhr-seite fehlt");
   assert.ok(await p2.isVisible("text=Nochmal versuchen"));
