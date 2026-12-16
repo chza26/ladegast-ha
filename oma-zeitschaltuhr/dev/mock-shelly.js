@@ -19,6 +19,11 @@ function createMock() {
     ],
     failNext: 0,
   };
+  const pageCode = fs.readFileSync(path.join(__dirname, "..", "oma-seite.html"), "utf8");
+  const scripts = [
+    { id: 1, name: "oma", enable: true, running: true },
+    { id: 2, name: "oma-seite", enable: false, running: false },
+  ];
   const endpoints = {};
   const code = fs.readFileSync(path.join(__dirname, "..", "oma-zeitschaltuhr.js"), "utf8");
   new Function("HTTPServer", "Shelly", "print", code)(
@@ -28,6 +33,13 @@ function createMock() {
   );
 
   const methods = {
+    "Script.List": () => ({ scripts }),
+    "Script.GetCode": (p) => {
+      if (p.id !== 2) throw { code: 404, message: "not found" };
+      const off = p.offset || 0, len = p.len || 1000; // wie echtes Gerät: stückweise
+      const data = pageCode.slice(off, off + len);
+      return { data, left: pageCode.length - off - data.length };
+    },
     "Switch.GetStatus": () => ({ id: 0, output: state.output }),
     "Switch.GetConfig": () => ({ id: 0, name: state.name }),
     "Switch.Set": (p) => { state.output = !!p.on; return { was_on: !state.output }; },

@@ -19,6 +19,7 @@ const { createMock } = require("./mock-shelly");
   const ourJobs = () => state.jobs.map((j) => `${j.timespec}|${j.calls[0].params.on}`).sort();
 
   await page.goto(url);
+  await page.waitForSelector("#title"); // Lader hat die Seite nachgeladen
   await page.waitForFunction(() => document.getElementById("title").textContent === "Stehlampe");
   // Zeiten aus der Shelly-App werden übernommen, fehlende mit Standardwerten
   await page.waitForFunction(() => document.getElementById("mOn").textContent === "07:00");
@@ -65,9 +66,24 @@ const { createMock } = require("./mock-shelly");
 
   // Neu laden zeigt die gespeicherten Zeiten
   await page.reload();
+  await page.waitForSelector("#title");
   await page.waitForFunction(() => document.getElementById("mOn").textContent === "06:45");
   assert.deepStrictEqual(await times(), ["06:45", "21:15", "17:30", "23:45"]);
   await page.waitForFunction(() => /ist AN/.test(document.getElementById("state").textContent));
+
+  // Fehlt das Seiten-Skript, zeigt der Lader einen verständlichen Hinweis
+  const p2 = await browser.newPage();
+  const { server: s2 } = createMock();
+  await new Promise((r) => s2.listen(0, r));
+  await p2.route("**/rpc", async (route) => {
+    const body = JSON.parse(route.request().postData());
+    if (body.method === "Script.List") return route.fulfill({ json: { id: 1, result: { scripts: [] } } });
+    return route.continue();
+  });
+  await p2.goto(`http://localhost:${s2.address().port}/script/1/oma`);
+  await p2.waitForSelector("text=Skript oma-seite fehlt");
+  assert.ok(await p2.isVisible("text=Nochmal versuchen"));
+  s2.close();
 
   if (process.argv[2]) await page.screenshot({ path: process.argv[2], fullPage: true });
   assert.deepStrictEqual(errors, []);

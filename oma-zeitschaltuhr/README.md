@@ -22,18 +22,28 @@ Ein- und Ausschaltzeit für **morgens** und **abends** (jeden Tag gleich).
 auf den Stift → **„Diesem Netzwerkgerät immer die gleiche IPv4-Adresse
 zuweisen“** anhaken → Übernehmen. Die IP notieren, z. B. `192.168.178.50`.
 
-**2. Skript auf den Plug laden**
+**2. Zwei Skripte auf den Plug laden**
+
+Die Seite ist zu groß für den Skript-Arbeitsspeicher des Plugs. Darum wird sie
+als eigenes Skript nur *gespeichert* (nie gestartet). Ein winziges zweites
+Skript läuft und lädt sie bei Bedarf.
+
 1. Im Browser (Handy oder Laptop im selben WLAN) `http://192.168.178.50` öffnen.
-2. Links **Scripts** → **Create script**, Name: `oma`.
-3. Den kompletten Inhalt von [`oma-zeitschaltuhr.js`](oma-zeitschaltuhr.js)
-   hineinkopieren → **Save** → **Start**.
-4. Den Schalter **„Run on startup“** einschalten, damit es nach einem
-   Stromausfall wieder läuft.
-5. Die Nummer des Skripts merken (steht in der Liste bzw. in der Adresszeile,
-   meistens `1`).
+2. Links **Scripts** → **Create script**, Name genau: **`oma-seite`**.
+   Den kompletten Inhalt von [`oma-seite.html`](oma-seite.html) hineinkopieren →
+   **Save**. **Nicht** starten und **kein** „Run on startup“.
+3. Noch einmal **Create script**, Name: `oma`.
+   Den Inhalt von [`oma-zeitschaltuhr.js`](oma-zeitschaltuhr.js) hineinkopieren →
+   **Save** → **Start** und **„Run on startup“** einschalten, damit es nach
+   einem Stromausfall wieder läuft.
+4. Die Nummer des Skripts `oma` merken (steht in der Liste bzw. in der
+   Adresszeile, z. B. `2`).
+
+Falls vom ersten Versuch noch ein Skript mit „ran out of memory“ da ist:
+vorher löschen (oder seinen Inhalt ersetzen).
 
 **3. Auf Omas Handy**
-1. `http://192.168.178.50/script/1/oma` öffnen (IP und Skript-Nummer anpassen).
+1. `http://192.168.178.50/script/2/oma` öffnen (IP und Nummer des Skripts `oma` anpassen).
 2. Chrome: Menü ⋮ → **Zum Startbildschirm hinzufügen**.
    iPhone/Safari: Teilen → **Zum Home-Bildschirm**.
 
@@ -57,7 +67,7 @@ Fertig: Oma tippt nur noch auf das Symbol.
 Die Seite steht in [`src/page.html`](src/page.html). Danach neu bauen:
 
 ```bash
-node build.js                 # erzeugt oma-zeitschaltuhr.js
+node build.js                 # erzeugt oma-seite.html und oma-zeitschaltuhr.js
 node dev/mock-shelly.js       # Test-Shelly: http://localhost:8080/script/1/oma
 node dev/test.js              # automatischer Test im Browser (braucht Playwright)
 ```
