@@ -9,7 +9,7 @@ const { createMock } = require("./mock-shelly");
 (async () => {
   const { server, state } = createMock();
   await new Promise((r) => server.listen(0, r));
-  const url = `http://localhost:${server.address().port}/script/1/oma`;
+  const url = `http://localhost:${server.address().port}/script/1/zeitschaltuhr`;
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
   const errors = [];
@@ -80,8 +80,8 @@ const { createMock } = require("./mock-shelly");
     if (body.method === "Script.List") return route.fulfill({ json: { id: 1, result: { scripts: [] } } });
     return route.continue();
   });
-  await p2.goto(`http://localhost:${s2.address().port}/script/1/oma`);
-  await p2.waitForSelector("text=Skript oma-seite fehlt");
+  await p2.goto(`http://localhost:${s2.address().port}/script/1/zeitschaltuhr`);
+  await p2.waitForSelector("text=Skript zeitschaltuhr-seite fehlt");
   assert.ok(await p2.isVisible("text=Nochmal versuchen"));
   s2.close();
 

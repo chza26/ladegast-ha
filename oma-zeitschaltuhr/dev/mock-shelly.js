@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Simuliert einen Shelly (Gen2+/Gen3), um die Seite ohne echtes Gerät zu testen.
-// Führt das gebaute oma-zeitschaltuhr.js aus und beantwortet die nötigen RPC-Aufrufe.
-// Aufruf: node dev/mock-shelly.js [port]   →  http://localhost:8080/script/1/oma
+// Führt das gebaute zeitschaltuhr.js aus und beantwortet die nötigen RPC-Aufrufe.
+// Aufruf: node dev/mock-shelly.js [port]   →  http://localhost:8080/script/1/zeitschaltuhr
 "use strict";
 const http = require("http");
 const fs = require("fs");
@@ -19,13 +19,13 @@ function createMock() {
     ],
     failNext: 0,
   };
-  const pageCode = fs.readFileSync(path.join(__dirname, "..", "oma-seite.js"), "utf8");
+  const pageCode = fs.readFileSync(path.join(__dirname, "..", "zeitschaltuhr-seite.js"), "utf8");
   const scripts = [
-    { id: 1, name: "oma", enable: true, running: true },
-    { id: 2, name: "oma-seite", enable: false, running: false },
+    { id: 1, name: "Zeitschaltuhr", enable: true, running: true },
+    { id: 2, name: process.env.PAGE_NAME || "zeitschaltuhr-seite", enable: false, running: false },
   ];
   const endpoints = {};
-  const code = fs.readFileSync(path.join(__dirname, "..", "oma-zeitschaltuhr.js"), "utf8");
+  const code = fs.readFileSync(path.join(__dirname, "..", "zeitschaltuhr.js"), "utf8");
   new Function("HTTPServer", "Shelly", "print", code)(
     { registerEndpoint: (name, cb) => { endpoints[name] = cb; } },
     { getCurrentScriptId: () => 1 },
@@ -91,5 +91,5 @@ module.exports = { createMock };
 
 if (require.main === module) {
   const port = Number(process.argv[2] || 8080);
-  createMock().server.listen(port, () => console.log(`Mock-Shelly: http://localhost:${port}/script/1/oma`));
+  createMock().server.listen(port, () => console.log(`Mock-Shelly: http://localhost:${port}/script/1/zeitschaltuhr`));
 }

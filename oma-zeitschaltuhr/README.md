@@ -1,4 +1,4 @@
-# Oma-Zeitschaltuhr
+# Zeitschaltuhr für Oma
 
 Eine ganz einfache Handy-Seite für einen **Shelly Plug S Gen3**: Sie zeigt, ob die
 Steckdose an ist, hat große Knöpfe für **Jetzt AN / Jetzt AUS** und je eine
@@ -29,24 +29,24 @@ als eigenes Skript nur *gespeichert* (nie gestartet). Ein winziges zweites
 Skript läuft und lädt sie bei Bedarf.
 
 1. Im Browser (Handy oder Laptop im selben WLAN) `http://192.168.178.50` öffnen.
-2. Links **Scripts** → **Create script**, Name genau: **`oma-seite`**.
-   Den kompletten Inhalt von [`oma-seite.js`](oma-seite.js) hineinkopieren →
+2. Links **Scripts** → **Create script**, Name genau: **`zeitschaltuhr-seite`**.
+   Den kompletten Inhalt von [`zeitschaltuhr-seite.js`](zeitschaltuhr-seite.js) hineinkopieren →
    **Save**. **Nicht** starten und **kein** „Run on startup“.
-3. Noch einmal **Create script**, Name: `oma`.
-   Den Inhalt von [`oma-zeitschaltuhr.js`](oma-zeitschaltuhr.js) hineinkopieren →
+3. Noch einmal **Create script**, Name: `Zeitschaltuhr`.
+   Den Inhalt von [`zeitschaltuhr.js`](zeitschaltuhr.js) hineinkopieren →
    **Save** → **Start** und **„Run on startup“** einschalten, damit es nach
    einem Stromausfall wieder läuft.
-4. Die Nummer des Skripts `oma` merken (steht in der Liste bzw. in der
-   Adresszeile, z. B. `2`).
+4. Die Nummer des Skripts `Zeitschaltuhr` herausfinden: `http://192.168.178.50/rpc/Script.List`
+   öffnen, beim Eintrag `"name":"Zeitschaltuhr"` steht die `"id"`, z. B. `2`.
 
-Falls vom ersten Versuch noch ein Skript mit „ran out of memory“ da ist:
-vorher löschen (oder seinen Inhalt ersetzen).
+Ein bereits angelegtes Seiten-Skript mit dem alten Namen `oma-seite` funktioniert
+weiterhin; es muss nicht umbenannt werden.
 
-Läuft `oma-seite` doch (grüner Status), einfach **Stop** drücken und
+Läuft `zeitschaltuhr-seite` doch (grüner Status), einfach **Stop** drücken und
 „Run on startup“ ausschalten. Es schadet nicht, belegt aber unnötig Speicher.
 
 **3. Auf Omas Handy**
-1. `http://192.168.178.50/script/2/oma` öffnen (IP und Nummer des Skripts `oma` anpassen).
+1. `http://192.168.178.50/script/2/zeitschaltuhr` öffnen (IP und Nummer des Skripts `Zeitschaltuhr` anpassen).
 2. Chrome: Menü ⋮ → **Zum Startbildschirm hinzufügen**.
    iPhone/Safari: Teilen → **Zum Home-Bildschirm**.
 
@@ -70,7 +70,7 @@ Fertig: Oma tippt nur noch auf das Symbol.
 Die Seite steht in [`src/page.html`](src/page.html). Danach neu bauen:
 
 ```bash
-node build.js                 # erzeugt oma-seite.js und oma-zeitschaltuhr.js
-node dev/mock-shelly.js       # Test-Shelly: http://localhost:8080/script/1/oma
+node build.js                 # erzeugt zeitschaltuhr-seite.js und zeitschaltuhr.js
+node dev/mock-shelly.js       # Test-Shelly: http://localhost:8080/script/1/zeitschaltuhr
 node dev/test.js              # automatischer Test im Browser (braucht Playwright)
 ```

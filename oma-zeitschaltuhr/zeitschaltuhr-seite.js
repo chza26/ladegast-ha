@@ -1,4 +1,4 @@
-/* Oma-Zeitschaltuhr: Seite. Dieses Skript NICHT starten - es wird nur gelesen. */
+/* Zeitschaltuhr: Seite. Dieses Skript NICHT starten - es wird nur gelesen. */
 /*
 <!DOCTYPE html>
 <html lang="de">
