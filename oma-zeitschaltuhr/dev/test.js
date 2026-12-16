@@ -71,15 +71,31 @@ const { createMock } = require("./mock-shelly");
   assert.deepStrictEqual(await times(), ["06:45", "21:15", "17:30", "23:45"]);
   await page.waitForFunction(() => /ist AN/.test(document.getElementById("state").textContent));
 
-  // Fehlt das Seiten-Skript, zeigt der Lader einen verständlichen Hinweis
-  const p2 = await browser.newPage();
-  const { server: s2 } = createMock();
-  await new Promise((r) => s2.listen(0, r));
-  await p2.route("**/rpc/Script.List", (route) => route.fulfill({ json: { scripts: [] } }));
-  await p2.goto(`http://localhost:${s2.address().port}/script/1/zeitschaltuhr`);
-  await p2.waitForSelector("text=Skript zeitschaltuhr-seite fehlt");
-  assert.ok(await p2.isVisible("text=Nochmal versuchen"));
-  s2.close();
+  // Sonderfälle beim Einrichten: Lader darf sich nie selbst laden und muss verständlich melden
+  const fs = require("fs"), path = require("path");
+  const loaderCode = fs.readFileSync(path.join(__dirname, "..", "zeitschaltuhr.js"), "utf8");
+  const pageCode = fs.readFileSync(path.join(__dirname, "..", "zeitschaltuhr-seite.js"), "utf8");
+  const oldPage = fs.readFileSync(path.join(__dirname, "..", "src", "page.html"), "utf8").replace(/[^\x00-\x7f]/g, "?");
+  const cases = [
+    ["nur Lader, falsch benannt", [{ name: "zeitschaltuhr-seite", code: loaderCode, running: true }], "Die Seite fehlt noch"],
+    ["Seite zuerst, beliebige Namen", [{ name: "abc", code: pageCode, running: true }, { name: "xyz", code: loaderCode, running: true }], null],
+    ["fremdes Skript + alte HTML-Seite", [{ name: "x", code: "print(1)" }, { name: "oma", code: loaderCode, running: true }, { name: "oma-seite", code: oldPage }], null],
+  ];
+  for (const [label, scripts, expectMsg] of cases) {
+    const m = createMock({ scripts });
+    await new Promise((r) => m.server.listen(0, r));
+    const p2 = await browser.newPage();
+    await p2.goto(`http://localhost:${m.server.address().port}/script/${m.meId}/zeitschaltuhr`);
+    if (expectMsg) {
+      await p2.waitForSelector(`text=${expectMsg}`, { timeout: 5000 });
+      assert.ok(await p2.isVisible("text=Nochmal versuchen"), label);
+    } else {
+      await p2.waitForSelector("#btnOn", { timeout: 5000 });
+    }
+    console.log("ok:", label);
+    await p2.close();
+    m.server.close();
+  }
 
   if (process.argv[2]) await page.screenshot({ path: process.argv[2], fullPage: true });
   assert.deepStrictEqual(errors, []);

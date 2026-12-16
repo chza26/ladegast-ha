@@ -11,8 +11,6 @@
 const fs = require("fs");
 const path = require("path");
 
-const PAGE_SCRIPT_NAME = "zeitschaltuhr-seite";
-const OLD_PAGE_SCRIPT_NAME = "oma-seite"; // alter Name, wird weiter akzeptiert
 const src = fs.readFileSync(path.join(__dirname, "src", "page.html"), "utf8");
 
 // Nicht-ASCII-Zeichen (Umlaute usw.) maskieren, damit alles reines ASCII ist
@@ -44,34 +42,39 @@ const loader = [
   "<title>Zeitschaltuhr</title></head>",
   "<body style='font:24px system-ui,sans-serif;text-align:center;padding:40px 16px'>",
   "<p id='m'>Einen Moment ...</p><p id='s' style='font-size:16px;color:#888'></p><script>",
-  "var done=0;function st(t){document.getElementById('s').textContent=t}",
+  // @@ME@@ wird beim Ausliefern durch die Nummer des laufenden Skripts ersetzt.
+  "var me=Number('@@ME@@'),done=0;function st(t){document.getElementById('s').textContent=t}",
   "function get(u){return fetch(u,{cache:'no-store'}).then(function(r){if(!r.ok)throw{message:'HTTP '+r.status+' bei '+u};return r.json()}).then(function(j){if(j&&j.code&&j.message)throw j;return j})}",
-  "function fail(e){if(done)return;done=1;var m=document.getElementById('m');m.textContent='Steckdose nicht erreichbar. Ist das Handy im WLAN?';",
-  "st('Fehler: '+(e&&e.message||e));",
+  "function fail(e,t){if(done)return;done=1;var m=document.getElementById('m');m.textContent=t||'Steckdose nicht erreichbar. Ist das Handy im WLAN?';",
+  "st(e&&e.message||String(e));",
   "var b=document.createElement('button');b.textContent='Nochmal versuchen';b.style.cssText='display:block;margin:24px auto;font:inherit;padding:16px 24px;border:0;border-radius:12px;background:#b91c1c;color:#fff';",
   "b.onclick=function(){location.reload()};m.appendChild(b)}",
   "window.onerror=function(m){fail({message:m})};window.onunhandledrejection=function(e){fail(e.reason)};",
   "setTimeout(function(){fail({message:'Zeitueberschreitung: '+document.getElementById('s').textContent})},15000);",
+  // Seite am Inhalt erkennen (Name egal), nie das eigene Skript.
+  "function isPage(d){return d.indexOf('<!DOCTYPE')==0||(d.indexOf('/*')==0&&d.indexOf('Zeitschaltuhr: Seite')>0)}",
+  "function code(id,o,n){return get('/rpc/Script.GetCode?id='+id+'&offset='+o+'&len='+n).then(function(g){if(typeof g.data!='string')throw{message:'Unerwartete Antwort von Script.GetCode'};return g})}",
+  "function find(l,i){if(i>=l.length)throw{nopage:1,message:'Es fehlt ein zweites Skript mit dem Inhalt von zeitschaltuhr-seite.js'};",
+  "st('Suche Seite ... Skript '+l[i].id);return code(l[i].id,0,80).then(function(g){return isPage(g.data)?l[i].id:find(l,i+1)})}",
+  "function more(id,o,c){st('Lade Seite ... '+o+' Zeichen');return code(id,o,2048).then(function(g){c+=g.data;return g.left>0&&g.data.length?more(id,o+g.data.length,c):c})}",
   "function load(){st('Suche Seite ...');get('/rpc/Script.List').then(function(r){",
-  `var s=(r.scripts||[]).filter(function(x){return x.name=='${PAGE_SCRIPT_NAME}'||x.name=='${OLD_PAGE_SCRIPT_NAME}'})[0];`,
-  `if(!s)throw{message:'Skript ${PAGE_SCRIPT_NAME} fehlt'};var c='';`,
-  "function more(o){st('Lade Seite ... '+o+' Zeichen');return get('/rpc/Script.GetCode?id='+s.id+'&offset='+o+'&len=2048').then(function(g){",
-  "if(typeof g.data!='string')throw{message:'Unerwartete Antwort von Script.GetCode'};c+=g.data;return g.left>0&&g.data.length?more(o+g.data.length):c})}",
-  "return more(0)}).then(function(c){if(done)return;done=1;st('Zeige Seite ...');var a=c.indexOf('<!DOCTYPE'),b=c.lastIndexOf('*/');",
-  "if(a<0)throw{message:'Skript-Inhalt ist keine Seite'};c=c.slice(a,b>a?b:c.length);document.open();document.write(c);document.close()}).catch(function(e){done=0;fail(e)})}",
+  "var l=(r.scripts||[]).filter(function(x){return x.id!=me});return find(l,0)}).then(function(id){return more(id,0,'')})",
+  ".then(function(c){if(done)return;var a=c.indexOf('<!DOCTYPE'),b=c.lastIndexOf('*/');if(a<0)throw{message:'Skript-Inhalt ist keine Seite'};",
+  "done=1;c=c.slice(a,b>a?b:c.length);document.open();document.write(c);document.close()})",
+  ".catch(function(e){fail(e,e&&e.nopage?'Die Seite fehlt noch auf der Steckdose.':'')})}",
   "load()</script></body></html>",
 ].join("");
 if (/[^\x20-\x7e]|[\\"]/.test(loader)) throw new Error("Lader darf nur ASCII ohne Backslash und ohne \" enthalten");
 
 const script = `// Zeitschaltuhr fuer Shelly Plug S Gen3 - laufendes Skript (Name egal, z.B. "Zeitschaltuhr")
 // Erzeugt mit build.js - nicht von Hand bearbeiten.
-// Die Seite selbst liegt im zweiten, NICHT gestarteten Skript "${PAGE_SCRIPT_NAME}".
+// Die Seite selbst liegt in einem zweiten Skript (Inhalt: zeitschaltuhr-seite.js, Name egal).
 // Aufruf auf dem Handy:  http://<IP-des-Plugs>/script/<Nr-dieses-Skripts>/zeitschaltuhr
 
 HTTPServer.registerEndpoint("zeitschaltuhr", function (request, response) {
   response.code = 200;
   response.headers = [["Content-Type", "text/html; charset=utf-8"], ["Cache-Control", "no-cache"]];
-  response.body = "${loader}";
+  response.body = "${loader.replace("@@ME@@", '" + Shelly.getCurrentScriptId() + "')}";
   response.send();
 });
 

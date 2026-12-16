@@ -7,7 +7,7 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 
-function createMock() {
+function createMock(opts = {}) {
   const state = {
     output: false,
     name: "Stehlampe",
@@ -20,25 +20,28 @@ function createMock() {
     failNext: 0,
   };
   const pageCode = fs.readFileSync(path.join(__dirname, "..", "zeitschaltuhr-seite.js"), "utf8");
-  const scripts = [
-    { id: 1, name: "Zeitschaltuhr", enable: true, running: true },
-    { id: 2, name: process.env.PAGE_NAME || "zeitschaltuhr-seite", enable: false, running: false },
-  ];
+  const loaderCode = fs.readFileSync(path.join(__dirname, "..", "zeitschaltuhr.js"), "utf8");
+  // Standard: wie vorgesehen zwei Skripte. opts.scripts überschreibt (Name, Inhalt).
+  const scripts = (opts.scripts || [
+    { name: "Zeitschaltuhr", code: loaderCode, running: true },
+    { name: "zeitschaltuhr-seite", code: pageCode, running: false },
+  ]).map((x, i) => ({ id: i + 1, enable: !!x.running, running: !!x.running, name: x.name, code: x.code }));
   const endpoints = {};
-  const code = fs.readFileSync(path.join(__dirname, "..", "zeitschaltuhr.js"), "utf8");
-  new Function("HTTPServer", "Shelly", "print", code)(
+  const meId = (scripts.find((x) => x.code === loaderCode) || { id: 1 }).id;
+  new Function("HTTPServer", "Shelly", "print", loaderCode)(
     { registerEndpoint: (name, cb) => { endpoints[name] = cb; } },
-    { getCurrentScriptId: () => 1 },
+    { getCurrentScriptId: () => meId },
     () => {}
   );
 
   const methods = {
-    "Script.List": () => ({ scripts }),
+    "Script.List": () => ({ scripts: scripts.map(({ code, ...x }) => x) }),
     "Script.GetCode": (p) => {
-      if (p.id !== 2) throw { code: 404, message: "not found" };
+      const sc = scripts.find((x) => x.id === p.id);
+      if (!sc) throw { code: -105, message: `Argument 'id', value ${p.id} not found!` };
       const off = p.offset || 0, len = p.len || 1000; // wie echtes Gerät: stückweise
-      const data = pageCode.slice(off, off + len);
-      return { data, left: pageCode.length - off - data.length };
+      const data = sc.code.slice(off, off + len);
+      return { data, left: sc.code.length - off - data.length };
     },
     "Switch.GetStatus": () => ({ id: 0, output: state.output }),
     "Switch.GetConfig": () => ({ id: 0, name: state.name }),
@@ -54,8 +57,8 @@ function createMock() {
   };
 
   const server = http.createServer((req, res) => {
-    if (req.method === "GET" && req.url.startsWith("/script/1/")) {
-      const cb = endpoints[req.url.slice("/script/1/".length)];
+    if (req.method === "GET" && req.url.startsWith(`/script/${meId}/`)) {
+      const cb = endpoints[req.url.slice(`/script/${meId}/`.length)];
       if (!cb) { res.writeHead(404); return res.end(); }
       const r = { code: 200, headers: [], body: "", send() {
         res.writeHead(this.code, Object.fromEntries(this.headers));
@@ -97,7 +100,7 @@ function createMock() {
     res.writeHead(404);
     res.end();
   });
-  return { server, state };
+  return { server, state, meId };
 }
 
 module.exports = { createMock };

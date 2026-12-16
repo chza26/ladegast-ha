@@ -24,25 +24,23 @@ zuweisen“** anhaken → Übernehmen. Die IP notieren, z. B. `192.168.178.50`.
 
 **2. Zwei Skripte auf den Plug laden**
 
-Die Seite ist zu groß für den Skript-Arbeitsspeicher des Plugs. Darum wird sie
-als eigenes Skript nur *gespeichert* (nie gestartet). Ein winziges zweites
-Skript läuft und lädt sie bei Bedarf.
+Die Seite ist zu groß für den Skript-Arbeitsspeicher des Plugs. Darum braucht es
+**zwei getrennte Skripte**: eines, das läuft (klein), und eines, in dem nur die
+Seite gespeichert ist. Die Namen sind egal – die Seite wird am Inhalt erkannt.
 
-1. Im Browser (Handy oder Laptop im selben WLAN) `http://192.168.178.50` öffnen.
-2. Links **Scripts** → **Create script**, Name genau: **`zeitschaltuhr-seite`**.
-   Den kompletten Inhalt von [`zeitschaltuhr-seite.js`](zeitschaltuhr-seite.js) hineinkopieren →
-   **Save**. **Nicht** starten und **kein** „Run on startup“.
-3. Noch einmal **Create script**, Name: `Zeitschaltuhr`.
-   Den Inhalt von [`zeitschaltuhr.js`](zeitschaltuhr.js) hineinkopieren →
-   **Save** → **Start** und **„Run on startup“** einschalten, damit es nach
-   einem Stromausfall wieder läuft.
-4. Die Nummer des Skripts `Zeitschaltuhr` herausfinden: `http://192.168.178.50/rpc/Script.List`
-   öffnen, beim Eintrag `"name":"Zeitschaltuhr"` steht die `"id"`, z. B. `2`.
+1. Im Browser `http://192.168.178.50` öffnen → links **Scripts**.
+2. **Create script** → Name z. B. `Zeitschaltuhr` → Inhalt von
+   [`zeitschaltuhr.js`](zeitschaltuhr.js) einfügen → **Save** → **Start** →
+   **„Run on startup“** einschalten.
+3. Zurück zur Liste, **noch einmal Create script** (ein *neues* Skript, nicht
+   das erste umbenennen!) → Name z. B. `zeitschaltuhr-seite` → Inhalt von
+   [`zeitschaltuhr-seite.js`](zeitschaltuhr-seite.js) einfügen → **Save**.
+   Nicht starten.
+4. Kontrolle: `http://192.168.178.50/rpc/Script.List` muss **zwei** Einträge
+   zeigen. Die `"id"` des laufenden Skripts (`"running":true`, Inhalt aus
+   `zeitschaltuhr.js`) ist die Nummer für die Adresse.
 
-Ein bereits angelegtes Seiten-Skript mit dem alten Namen `oma-seite` funktioniert
-weiterhin; es muss nicht umbenannt werden.
-
-Läuft `zeitschaltuhr-seite` doch (grüner Status), einfach **Stop** drücken und
+Läuft das Seiten-Skript doch (grüner Status), einfach **Stop** drücken und
 „Run on startup“ ausschalten. Es schadet nicht, belegt aber unnötig Speicher.
 
 **3. Auf Omas Handy**
