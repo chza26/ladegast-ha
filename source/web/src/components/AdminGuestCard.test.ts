@@ -58,4 +58,26 @@ describe('AdminGuestCard', () => {
     expect(document.body.querySelector('[role="dialog"]')).toBeNull() // click did not open the dialog
     w.unmount()
   })
+
+  it('confirms or rejects a reported transfer', async () => {
+    const open = { since: '', chargedKWh: 3, solarKWh: 0, gridKWh: 0, amountEUR: 16.92 }
+    const report = { reportedAt: '2026-12-22T10:00:00Z', amountEUR: 16.92 }
+    vi.mocked(api.viewAsSettlements).mockResolvedValue({ settlements: [], open, paymentReport: report })
+    vi.mocked(api.createSettlement).mockResolvedValue({ id: 's1', at: '' })
+    vi.mocked(api.rejectPaymentReport).mockResolvedValue(undefined)
+    const w = mountRow()
+    await flushPromises()
+    const box = w.find('[data-testid="payment-report"]')
+    expect(box.text()).toContain('16,92')
+    expect(box.text()).toContain('gemeldet am 22.12.')
+    expect(w.find('button[aria-label="Alex: offenen Betrag als bezahlt markieren"]').exists()).toBe(false)
+    await w.find('[data-testid="confirm-report"]').trigger('click')
+    await flushPromises()
+    expect(api.createSettlement).toHaveBeenCalledWith('1', expect.any(String), 16.92)
+    expect(w.emitted('changed')).toHaveLength(1)
+    await w.find('[data-testid="reject-report"]').trigger('click')
+    await flushPromises()
+    expect(api.rejectPaymentReport).toHaveBeenCalledWith('1')
+    w.unmount()
+  })
 })

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { getDashboard, getLive, getSessions, getSettlements, guestLogout } from '../lib/api'
+import { getDashboard, getLive, getSessions, getSettlements, guestLogout, reportPayment, withdrawPaymentReport } from '../lib/api'
 import type { Dashboard } from '../lib/types'
 import BrandHeader from './BrandHeader.vue'
 import SummaryStrip from './SummaryStrip.vue'
@@ -64,6 +64,7 @@ defineExpose({ load })
         :cache-key="`guest:${props.uuid}`"
         :load="() => getSessions(props.uuid)"
         :load-settlements="() => getSettlements(props.uuid)"
+        :payment="{ report: () => reportPayment(props.uuid), withdraw: () => withdrawPaymentReport(props.uuid) }"
         :load-live="dashboard.guest.dataSource === 'ocpp' ? () => getLive(props.uuid) : undefined"
         @live-finished="load(true)"
       >

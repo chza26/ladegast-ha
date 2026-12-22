@@ -50,6 +50,8 @@ type settlementsResponse struct {
 	Settlements []settlementView `json:"settlements"`
 	Open        openAmount       `json:"open"`
 	Total       lifetimeTotals   `json:"total"`
+	// PaymentReport is the guest's "Ich habe überwiesen" notice, if any.
+	PaymentReport *store.PaymentReport `json:"paymentReport,omitempty"`
 }
 
 // settlementsFor lists the guest's settlements (oldest first) and the open
@@ -124,6 +126,7 @@ func (s *Server) writeSettlements(w http.ResponseWriter, r *http.Request, guest 
 		return
 	}
 	resp, toFreeze := settlementsFor(guest, own)
+	resp.PaymentReport = guest.PaymentReport
 	if len(toFreeze) > 0 {
 		if err := s.store.FreezeSettlements(guest.ID, toFreeze); err != nil {
 			log.Printf("freeze settlements of %s: %v", guest.ID, err)

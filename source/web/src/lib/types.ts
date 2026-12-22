@@ -86,6 +86,7 @@ export interface Guest {
   link: string
   /** Former prices, oldest first: each valid for sessions before `until`. */
   priceHistory?: PricePeriod[]
+  paymentReport?: PaymentReport
 }
 
 export interface PricePeriod {
@@ -162,6 +163,15 @@ export interface Settlements {
   settlements: Settlement[]
   open: OpenAmount
   total?: LifetimeTotals
+  paymentReport?: PaymentReport
+}
+
+// "Ich habe überwiesen": reported by the guest, waiting for the admin
+// (rejectedAt set = "nicht erhalten").
+export interface PaymentReport {
+  reportedAt: string
+  amountEUR: number
+  rejectedAt?: string
 }
 
 export interface InfluxSettings {
@@ -246,4 +256,10 @@ export interface Backups {
   dir: string
   items: BackupInfo[]
   now: string
+}
+
+// Guest-side actions for "Ich habe überwiesen".
+export interface PaymentActions {
+  report: () => Promise<unknown>
+  withdraw: () => Promise<unknown>
 }

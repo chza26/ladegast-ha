@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import type { Guest, Settlements } from '../lib/types'
-import { createSettlement, viewAsSettlements } from '../lib/api'
+import { createSettlement, rejectPaymentReport, viewAsSettlements } from '../lib/api'
 import { formatEUR } from '../lib/format'
 import AdminGuestDialog from './AdminGuestDialog.vue'
 import PayForm from './PayForm.vue'
@@ -11,6 +11,8 @@ const emit = defineEmits<{
   updated: [guest: Guest]
   regenerated: [link: string]
   deleted: [guest: Guest]
+  /** Billing changed here (paid, report answered): the list reloads. */
+  changed: []
 }>()
 
 const open = ref(false)
@@ -39,12 +41,38 @@ const shortDate = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-d
 
 const payOpen = ref(false)
 
+// "Ich habe überwiesen" from the guest, waiting for confirmation.
+const report = computed(() => {
+  const r = billing.value?.paymentReport ?? props.guest.paymentReport
+  return r && !r.rejectedAt ? r : null
+})
+const dayMonth = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit' })
+// The list reloads guests after a report was answered elsewhere (banner).
+watch(
+  () => JSON.stringify(props.guest.paymentReport ?? null),
+  () => void loadBilling(),
+)
+
+async function rejectReport() {
+  paying.value = true
+  try {
+    await rejectPaymentReport(props.guest.id)
+    await loadBilling()
+    emit('changed')
+  } catch (e) {
+    window.alert(e instanceof Error ? e.message : 'Das hat nicht geklappt')
+  } finally {
+    paying.value = false
+  }
+}
+
 async function markPaid(paidEUR: number) {
   paying.value = true
   try {
     await createSettlement(props.guest.id, new Date().toISOString(), paidEUR)
     payOpen.value = false
     await loadBilling()
+    emit('changed')
   } catch (e) {
     window.alert(e instanceof Error ? e.message : 'Abrechnung fehlgeschlagen')
   } finally {
@@ -64,7 +92,12 @@ const rate = (v: number) => new Intl.NumberFormat('de-DE', { minimumFractionDigi
 <template>
   <article
     data-testid="guest-card"
-    class="flex cursor-pointer flex-col gap-3 rounded-2xl border border-gray-200 p-4 transition-colors hover:border-gray-300 hover:bg-gray-50 dark:border-gray-800 dark:hover:border-gray-700 dark:hover:bg-gray-950/50"
+    class="flex cursor-pointer flex-col gap-3 rounded-2xl border p-4 transition-colors hover:bg-gray-50 dark:hover:bg-gray-950/50"
+    :class="
+      report
+        ? 'border-amber-300 ring-1 ring-amber-300 dark:border-amber-700 dark:ring-amber-700'
+        : 'border-gray-200 hover:border-gray-300 dark:border-gray-800 dark:hover:border-gray-700'
+    "
     @click="open = true"
   >
     <div class="flex items-start justify-between gap-2">
@@ -118,7 +151,7 @@ const rate = (v: number) => new Intl.NumberFormat('de-DE', { minimumFractionDigi
           <span class="text-2xl font-extrabold tabular-nums">{{ formatEUR(billing.open.amountEUR) }}</span>
         </span>
         <button
-          v-if="!payOpen"
+          v-if="!payOpen && !report"
           type="button"
           class="btn-primary"
           :aria-label="`${guest.name}: offenen Betrag als bezahlt markieren`"
@@ -126,7 +159,17 @@ const rate = (v: number) => new Intl.NumberFormat('de-DE', { minimumFractionDigi
         >
           ✓ Bezahlt
         </button>
-        <PayForm v-else class="w-full" :dueEUR="billing.open.amountEUR" :busy="paying" @confirm="markPaid" @cancel="payOpen = false" />
+        <div v-if="report && !payOpen" class="w-full space-y-2" data-testid="payment-report" @click.stop>
+          <p class="inline-block rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">
+            ⏳ {{ formatEUR(report.amountEUR) }} als überwiesen gemeldet am {{ dayMonth.format(new Date(report.reportedAt)) }}
+          </p>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" class="btn-primary" :disabled="paying" data-testid="confirm-report" @click="markPaid(report.amountEUR)">✓ Eingang bestätigen</button>
+            <button type="button" class="btn-outline" :disabled="paying" @click="payOpen = true">Anderer Betrag</button>
+            <button type="button" class="btn-outline" :disabled="paying" data-testid="reject-report" @click="rejectReport">Nicht erhalten</button>
+          </div>
+        </div>
+        <PayForm v-if="payOpen" class="w-full" :dueEUR="billing.open.amountEUR" :busy="paying" @confirm="markPaid" @cancel="payOpen = false" />
       </template>
       <span v-else-if="credit()" class="text-sm font-semibold text-emerald-700 dark:text-emerald-400">
         Guthaben {{ formatEUR(-billing.open.amountEUR) }}

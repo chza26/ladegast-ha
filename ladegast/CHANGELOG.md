@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2026.12.11
+- Gäste können mit „Ich habe überwiesen“ melden, dass sie bezahlt haben
+- Im Admin-Bereich erscheint ein Hinweis mit „Eingang bestätigen“ oder „Nicht erhalten“
+- Bestätigen bucht die Zahlung wie „Bezahlt“; der Gast sieht den Stand seiner Meldung
+
 ## 2026.12.10
 - Automatische Sicherung jede Nacht nach /share/ladegast/backups/ (7 Tage plus je eine pro Monat für ein Jahr)
 - Zusätzliche Sicherung vor Updates, vor dem Löschen eines Gasts und vor jeder Wiederherstellung

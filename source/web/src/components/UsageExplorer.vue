@@ -10,7 +10,7 @@ import {
   type Bucket,
   type Range,
 } from '../lib/range'
-import type { Live, SessionView, Settlements } from '../lib/types'
+import type { Live, PaymentActions, SessionView, Settlements } from '../lib/types'
 import LiveCard from './LiveCard.vue'
 import OpenHero from './OpenHero.vue'
 import SessionList from './SessionList.vue'
@@ -27,6 +27,8 @@ const props = defineProps<{
   loadSettlements?: () => Promise<Settlements>
   /** Optional: live state of a running session (OCPP guests). */
   loadLive?: () => Promise<Live>
+  /** Optional (guest view): report / withdraw "Ich habe überwiesen". */
+  payment?: PaymentActions
 }>()
 const emit = defineEmits<{ liveFinished: [] }>()
 
@@ -71,6 +73,10 @@ async function fetchSessions(force = false) {
   }
   // Settlements are decoration: failing or empty must never block the chart.
   settlements.value = null
+  await reloadSettlements()
+}
+
+async function reloadSettlements() {
   if (props.loadSettlements) {
     try {
       const data = await props.loadSettlements()
@@ -102,7 +108,7 @@ onMounted(() => fetchSessions())
 <template>
   <section class="space-y-6">
     <LiveCard v-if="loadLive" :load="loadLive" :target-k-wh="typicalKWh" @finished="onLiveFinished" />
-    <OpenHero v-if="settlements" :data="settlements" :sessions="sessions" />
+    <OpenHero v-if="settlements" :data="settlements" :sessions="sessions" :payment="payment" @changed="reloadSettlements" />
     <slot />
 
     <div class="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6 dark:border-gray-800 dark:bg-gray-900">

@@ -21,6 +21,7 @@ import type {
   Settlements,
   Backups,
   BackupInfo,
+  PaymentReport,
 } from './types'
 import { apiUrl } from './runtime'
 
@@ -78,6 +79,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   'not a ladegast backup': 'Die Datei ist keine gültige Ladegast-Sicherung.',
   'safety backup failed': 'Die Sicherung des aktuellen Stands ist fehlgeschlagen; es wurde nichts wiederhergestellt.',
   'restore failed': 'Wiederherstellen fehlgeschlagen.',
+  'nothing to pay': 'Es ist nichts offen.',
+  'payment report not found': 'Es liegt keine Zahlungsmeldung vor.',
   'internal error': 'Interner Fehler.',
 }
 
@@ -260,4 +263,18 @@ export function restoreBackup(name: string): Promise<{ restored: string; safety:
 
 export function backupDownloadUrl(name: string): string {
   return apiUrl(`${ADMIN_PREFIX}/backups/${encodeURIComponent(name)}`)
+}
+
+// --- Payment reports ("Ich habe überwiesen") ---
+
+export function reportPayment(uuid: string): Promise<PaymentReport> {
+  return request('POST', `${PUBLIC_PREFIX}/l/${uuid}/payment-report`)
+}
+
+export function withdrawPaymentReport(uuid: string): Promise<void> {
+  return request('DELETE', `${PUBLIC_PREFIX}/l/${uuid}/payment-report`)
+}
+
+export function rejectPaymentReport(id: string): Promise<void> {
+  return request('DELETE', `${ADMIN_PREFIX}/guests/${id}/payment-report`)
 }

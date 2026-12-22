@@ -41,6 +41,7 @@ func (s *Server) registerAdminRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST "+s.adminPath("/guests/{id}/adjustments"), s.requireAdmin(s.handleAdminCreateAdjustment))
 	mux.HandleFunc("DELETE "+s.adminPath("/guests/{id}/adjustments/{aid}"), s.requireAdmin(s.handleAdminDeleteAdjustment))
 	s.registerBackupRoutes(mux)
+	s.registerPaymentReportRoutes(mux)
 }
 
 func (s *Server) requireAdmin(next http.HandlerFunc) http.HandlerFunc {
@@ -148,6 +149,8 @@ type adminGuest struct {
 	Link              string    `json:"link"`
 	// PriceHistory lists former prices, oldest first.
 	PriceHistory []store.PricePeriod `json:"priceHistory"`
+	// PaymentReport is the guest's "Ich habe überwiesen" notice, if any.
+	PaymentReport *store.PaymentReport `json:"paymentReport,omitempty"`
 }
 
 func (s *Server) adminGuestView(f store.Guest) adminGuest {
@@ -164,6 +167,7 @@ func (s *Server) adminGuestView(f store.Guest) adminGuest {
 		CreatedAt:         f.CreatedAt,
 		LinkRegeneratedAt: f.LinkRegeneratedAt,
 		Link:              s.guestLink(f.ID),
+		PaymentReport:     f.PaymentReport,
 		PriceHistory:      append([]store.PricePeriod{}, f.PriceHistory...),
 	}
 }

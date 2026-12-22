@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
-import { adminLogout, getOCPPStatus, listGuests } from '../lib/api'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { adminLogout, createSettlement, getOCPPStatus, listGuests, rejectPaymentReport } from '../lib/api'
+import { formatEUR } from '../lib/format'
 import type { CreatedGuest, Guest } from '../lib/types'
 import AdminLogin from '../components/AdminLogin.vue'
 import AdminGuestForm from '../components/AdminGuestForm.vue'
@@ -27,6 +28,31 @@ const notice = ref('')
 const noticeLink = ref('')
 const tab = ref<'guests' | 'settings'>('guests')
 const backupStale = ref(false)
+
+// Guests who reported "Ich habe überwiesen" and wait for confirmation.
+const reported = computed(() => guests.value.filter((g) => g.paymentReport && !g.paymentReport.rejectedAt))
+const answering = ref('')
+async function answerReport(g: Guest, received: boolean) {
+  answering.value = g.id
+  try {
+    if (received) await createSettlement(g.id, new Date().toISOString(), g.paymentReport!.amountEUR)
+    else await rejectPaymentReport(g.id)
+    await loadGuests()
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : 'Das hat nicht geklappt'
+  } finally {
+    answering.value = ''
+  }
+}
+
+// Picks up new payment reports without a page reload.
+async function refreshGuests() {
+  try {
+    guests.value = await listGuests()
+  } catch {
+    /* keep the list */
+  }
+}
 
 // Names of guests currently charging at the wallbox (OCPP), for the live dot.
 const chargingNames = ref(new Set<string>())
@@ -109,7 +135,10 @@ onMounted(async () => {
   await loadGuests()
   if (authenticated.value) {
     void loadCharging()
-    statusTimer = setInterval(loadCharging, 30_000)
+    statusTimer = setInterval(() => {
+      void loadCharging()
+      void refreshGuests()
+    }, 30_000)
   }
 })
 onUnmounted(() => clearInterval(statusTimer))
@@ -151,6 +180,24 @@ onUnmounted(() => clearInterval(statusTimer))
         </template>
       </div>
       <UpdateNotice />
+      <div
+        v-for="g in reported"
+        :key="'report-' + g.id"
+        class="mb-4 rounded-[10px] border border-indigo-200 bg-indigo-50 p-3 text-sm text-indigo-900 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-100"
+        role="status"
+        data-testid="report-notice"
+      >
+        <p>
+          <b>💶 {{ g.name }} hat {{ formatEUR(g.paymentReport!.amountEUR) }} als überwiesen gemeldet</b>
+          <span class="text-indigo-700 dark:text-indigo-300">
+            · {{ new Date(g.paymentReport!.reportedAt).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) }} · Bitte Kontoeingang prüfen.</span
+          >
+        </p>
+        <div class="mt-2 flex flex-wrap gap-2">
+          <button type="button" class="btn-primary" :disabled="answering === g.id" @click="answerReport(g, true)">✓ Eingang bestätigen</button>
+          <button type="button" class="btn-outline" :disabled="answering === g.id" @click="answerReport(g, false)">Nicht erhalten</button>
+        </div>
+      </div>
       <p
         v-if="backupStale && tab === 'guests'"
         role="alert"
@@ -194,6 +241,7 @@ onUnmounted(() => clearInterval(statusTimer))
               @updated="onUpdated"
               @regenerated="onRegenerated"
               @deleted="onDeleted"
+              @changed="refreshGuests"
             />
           </div>
         </div>

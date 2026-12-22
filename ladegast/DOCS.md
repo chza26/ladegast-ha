@@ -72,6 +72,15 @@ unbekannten Karte erscheinen im Admin-Bereich unter **Nicht zugeordnete
 Ladevorgänge** und können dort einem Gast zugewiesen werden. Gäste sehen
 während einer Ladung eine Live-Karte mit Leistung, Menge und bisherigen Kosten.
 
+## Zahlungen
+
+Gäste sehen ihren offenen Betrag und können mit **„Ich habe überwiesen“**
+melden, dass sie bezahlt haben. Im Admin-Bereich erscheint dann oben ein
+Hinweis und an der Gastkarte eine Markierung. Mit **„Eingang bestätigen“**
+wird die Zahlung wie mit „Bezahlt“ gebucht; mit **„Anderer Betrag“** trägst du
+ein, was tatsächlich angekommen ist. **„Nicht erhalten“** teilt dem Gast mit,
+dass das Geld noch nicht da ist; er kann dann erneut melden.
+
 ## Datensicherung
 
 Bei jedem Start legt das Add-on eine Kopie der Datenbank unter

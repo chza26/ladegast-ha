@@ -40,6 +40,39 @@ type Guest struct {
 	// is priced with the first entry whose Until lies after its start, or
 	// with the current rates if there is none.
 	PriceHistory []PricePeriod `json:"priceHistory,omitempty"`
+	// PaymentReport is the guest's "Ich habe überwiesen" notice, until the
+	// admin settles (confirms) it. A rejected report stays so the guest sees
+	// that the money has not arrived.
+	PaymentReport *PaymentReport `json:"paymentReport,omitempty"`
+}
+
+// PaymentReport: the guest says they have transferred AmountEUR.
+type PaymentReport struct {
+	ReportedAt time.Time  `json:"reportedAt"`
+	AmountEUR  float64    `json:"amountEUR"`
+	RejectedAt *time.Time `json:"rejectedAt,omitempty"`
+}
+
+// Pending reports whether the report still waits for the admin.
+func (r *PaymentReport) Pending() bool { return r != nil && r.RejectedAt == nil }
+
+// SetPaymentReport stores, replaces or (with nil) removes the guest's report.
+func (s *Store) SetPaymentReport(guestID string, r *PaymentReport) error {
+	return s.modifyGuest(guestID, func(f *Guest) error {
+		f.PaymentReport = r
+		return nil
+	})
+}
+
+// RejectPaymentReport marks a pending report as "not received".
+func (s *Store) RejectPaymentReport(guestID string, at time.Time) error {
+	return s.modifyGuest(guestID, func(f *Guest) error {
+		if !f.PaymentReport.Pending() {
+			return ErrNotFound
+		}
+		f.PaymentReport.RejectedAt = &at
+		return nil
+	})
 }
 
 // PricePeriod is a former price of a guest: valid for sessions that started
@@ -144,6 +177,7 @@ func (s *Store) modifyGuest(guestID string, fn func(*Guest) error) error {
 func (s *Store) AddSettlement(guestID string, st Settlement) error {
 	return s.modifyGuest(guestID, func(f *Guest) error {
 		f.Settlements = append(f.Settlements, st)
+		f.PaymentReport = nil // settled: the report is answered
 		return nil
 	})
 }
