@@ -26,6 +26,8 @@ export interface GuestInfo {
   rateNightPerKWh: number
   priceSource: PriceSource
   dataSource?: DataSource
+  /** The guest has an RFID card: running wallbox sessions show live. */
+  hasCard?: boolean
 }
 
 export interface Dashboard {
@@ -201,7 +203,8 @@ export interface Live {
   since?: string
   kWh: number
   powerKW: number
-  costEUR: number
+  /** Cost so far; missing when the guest is billed with EVCC's price. */
+  costEUR?: number
 }
 
 export interface OCPPSettings {

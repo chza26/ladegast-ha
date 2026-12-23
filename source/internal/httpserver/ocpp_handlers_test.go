@@ -81,7 +81,7 @@ func TestOCPPGuest_SessionsAssignmentCostAndLive(t *testing.T) {
 	var live liveView
 	resp, _ = guest.Get(base + "/public/l/" + id + "/live")
 	mustDecode(t, resp, &live)
-	if !live.Charging || live.KWh != 3 || live.PowerKW != 6 || math.Abs(live.CostEUR-1.2) > 1e-9 {
+	if !live.Charging || live.KWh != 3 || live.PowerKW != 6 || live.CostEUR == nil || math.Abs(*live.CostEUR-1.2) > 1e-9 {
 		t.Errorf("live = %+v, want charging 3 kWh 6 kW 1.20 EUR", live)
 	}
 

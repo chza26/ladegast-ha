@@ -93,8 +93,11 @@ func ocppToSession(start, end time.Time, kwh, solar, night float64, running bool
 }
 
 // activeFor returns sessions in progress started with one of the guest's cards.
+// activeFor lists the guest's running wallbox sessions, matched by RFID
+// card. This also works for EVCC guests who start charging with a card:
+// they see the live state, while billing still comes from EVCC.
 func (s *Server) activeFor(guest store.Guest) []store.OCPPActive {
-	if !guest.UsesOCPP() {
+	if len(guest.RFIDTags) == 0 {
 		return nil
 	}
 	active, err := s.store.ListOCPPActive()
@@ -117,7 +120,9 @@ type liveView struct {
 	Since    time.Time `json:"since,omitzero"`
 	KWh      float64   `json:"kWh"`
 	PowerKW  float64   `json:"powerKW"`
-	CostEUR  float64   `json:"costEUR"`
+	// CostEUR is the cost so far; omitted when the guest is billed with
+	// EVCC's price, which is only known once EVCC has the session.
+	CostEUR *float64 `json:"costEUR,omitempty"`
 }
 
 func (s *Server) liveFor(guest store.Guest) liveView {
@@ -127,7 +132,12 @@ func (s *Server) liveFor(guest store.Guest) liveView {
 	}
 	a := active[0]
 	sess := ocppToSession(a.Start, a.LastAt, a.KWh(), a.SolarKWh, a.GridNightKWh, true)
-	return liveView{Charging: true, Since: a.Start, KWh: a.KWh(), PowerKW: a.PowerKW, CostEUR: pricingOf(guest).Cost(sess)}
+	live := liveView{Charging: true, Since: a.Start, KWh: a.KWh(), PowerKW: a.PowerKW}
+	if guest.PriceSourceOrDefault() != store.PriceSourceEVCC || guest.UsesOCPP() {
+		cost := pricingOf(guest).Cost(sess)
+		live.CostEUR = &cost
+	}
+	return live
 }
 
 func (s *Server) handleGuestLive(w http.ResponseWriter, r *http.Request, guest store.Guest) {

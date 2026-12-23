@@ -76,7 +76,7 @@ onUnmounted(() => clearInterval(timer))
       <p class="mt-1 text-3xl font-extrabold tabular-nums">{{ kw(live.powerKW) }} <span class="text-base font-semibold">kW</span></p>
       <dl class="mt-1 flex flex-wrap gap-x-4 text-sm">
         <div class="flex gap-1.5"><dt class="text-gray-500 dark:text-gray-400">seit</dt><dd class="font-semibold">{{ since(live.since) }} Uhr</dd></div>
-        <div class="flex gap-1.5"><dt class="text-gray-500 dark:text-gray-400">bisher</dt><dd class="font-semibold">{{ formatEUR(live.costEUR) }}</dd></div>
+        <div v-if="live.costEUR != null" class="flex gap-1.5" data-testid="live-cost"><dt class="text-gray-500 dark:text-gray-400">bisher</dt><dd class="font-semibold">{{ formatEUR(live.costEUR) }}</dd></div>
       </dl>
     </div>
   </section>

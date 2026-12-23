@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2026.12.12
+- Gäste mit EVCC als Datenquelle sehen eine laufende Ladung jetzt live, wenn sie mit ihrer RFID-Karte laden
+- Bei Abrechnung mit dem EVCC-Preis werden die Kosten erst angezeigt, wenn EVCC die Ladung kennt
+
 ## 2026.12.11
 - Gäste können mit „Ich habe überwiesen“ melden, dass sie bezahlt haben
 - Im Admin-Bereich erscheint ein Hinweis mit „Eingang bestätigen“ oder „Nicht erhalten“

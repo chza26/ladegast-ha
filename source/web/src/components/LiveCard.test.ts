@@ -21,4 +21,12 @@ describe('LiveCard', () => {
     expect(w.find('[data-testid="live-card"]').exists()).toBe(false)
     w.unmount()
   })
+
+  it('leaves out the cost when it is not known yet (EVCC price)', async () => {
+    const w = mount(LiveCard, { props: { load: async () => ({ charging: true, since: '2026-12-05T18:00:00Z', kWh: 2, powerKW: 7 }) } })
+    await new Promise((r) => setTimeout(r, 0))
+    expect(w.find('[data-testid="live-card"]').exists()).toBe(true)
+    expect(w.find('[data-testid="live-cost"]').exists()).toBe(false)
+    w.unmount()
+  })
 })

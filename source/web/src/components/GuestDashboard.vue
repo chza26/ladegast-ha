@@ -65,7 +65,7 @@ defineExpose({ load })
         :load="() => getSessions(props.uuid)"
         :load-settlements="() => getSettlements(props.uuid)"
         :payment="{ report: () => reportPayment(props.uuid), withdraw: () => withdrawPaymentReport(props.uuid) }"
-        :load-live="dashboard.guest.dataSource === 'ocpp' ? () => getLive(props.uuid) : undefined"
+        :load-live="dashboard.guest.dataSource === 'ocpp' || dashboard.guest.hasCard ? () => getLive(props.uuid) : undefined"
         @live-finished="load(true)"
       >
       <SummaryStrip
