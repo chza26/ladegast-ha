@@ -5,7 +5,8 @@ import { formatEUR, formatKWhValue } from '../lib/format'
 
 // Live charging state (OCPP guests) as a ring that fills with the energy
 // charged so far, relative to the guest's typical session. Refreshes every
-// 30 s and stays hidden when the car is not charging.
+// 30 s and stays hidden when the car is not charging. Plugged in with the
+// card recognized but no power yet (e.g. night tariff), it says so instead.
 const props = defineProps<{ load: () => Promise<Live>; intervalMs?: number; targetKWh?: number }>()
 const emit = defineEmits<{ finished: [] }>()
 
@@ -40,7 +41,29 @@ onUnmounted(() => clearInterval(timer))
 
 <template>
   <section
-    v-if="live?.charging"
+    v-if="live?.waiting"
+    data-testid="live-waiting"
+    class="rounded-2xl border border-sky-200 bg-sky-50 p-4 text-sky-900 shadow-sm sm:p-5 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-100"
+  >
+    <div class="flex items-center gap-3">
+      <span class="text-3xl leading-none" aria-hidden="true">✅</span>
+      <div>
+        <p class="text-xs font-bold tracking-wide text-sky-700 uppercase dark:text-sky-300">Wallbox</p>
+        <p class="text-xl font-extrabold">Angemeldet – {{ live.reason === 'car' ? 'Auto lädt gerade nicht' : 'wartet auf Ladebeginn' }}</p>
+      </div>
+    </div>
+    <p class="mt-2 text-sm leading-relaxed">
+      Dein Auto ist angesteckt und deine Karte wurde erkannt<template v-if="live.since"> ({{ since(live.since) }} Uhr)</template>.
+      <template v-if="live.reason === 'car'">Das Auto nimmt gerade keinen Strom – der Akku ist voll oder im Auto ist eine Ladezeit eingestellt.</template>
+      <template v-else-if="live.nightStart">Die Ladung startet, sobald die Wallbox freigibt – mit Nachtstrom ab {{ live.nightStart }} Uhr.</template>
+      <template v-else>Die Ladung startet, sobald die Wallbox freigibt.</template>
+    </p>
+    <p v-if="live.kWh > 0.05" class="mt-1 text-sm font-semibold" data-testid="live-waiting-so-far">
+      Bisher {{ formatKWhValue(live.kWh) }} kWh<template v-if="live.costEUR != null"> · {{ formatEUR(live.costEUR) }}</template>
+    </p>
+  </section>
+  <section
+    v-else-if="live?.charging"
     data-testid="live-card"
     class="flex items-center gap-5 rounded-2xl border border-emerald-300 bg-emerald-50 p-4 shadow-sm sm:p-5 dark:border-emerald-800 dark:bg-emerald-950/30"
   >

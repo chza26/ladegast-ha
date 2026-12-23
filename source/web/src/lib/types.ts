@@ -200,6 +200,12 @@ export interface SettingsInput {
 /** Live charging state of a guest (OCPP only). */
 export interface Live {
   charging: boolean
+  /** Plugged in and card recognized, but no power flows yet. */
+  waiting?: boolean
+  /** "car": the car takes no power (full / charging time set in the car). */
+  reason?: string
+  /** HH:MM when the night tariff starts, if it has not yet. */
+  nightStart?: string
   since?: string
   kWh: number
   powerKW: number

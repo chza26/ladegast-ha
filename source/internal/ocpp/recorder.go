@@ -327,3 +327,10 @@ func (w window) contains(t time.Time) bool {
 	}
 	return m >= w.start || m < w.end
 }
+
+// InWindow reports whether t lies in the HH:MM window start–end (which may
+// span midnight); false if no window is set or it is invalid.
+func InWindow(start, end string, t time.Time) bool {
+	w, err := parseWindow(start, end)
+	return err == nil && w.contains(t)
+}

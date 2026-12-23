@@ -29,4 +29,28 @@ describe('LiveCard', () => {
     expect(w.find('[data-testid="live-cost"]').exists()).toBe(false)
     w.unmount()
   })
+
+  it('shows "angemeldet, wartet" with the night tariff hint', async () => {
+    const w = mount(LiveCard, {
+      props: { load: async () => ({ charging: true, waiting: true, since: '2026-12-23T17:05:00', kWh: 0, powerKW: 0, nightStart: '22:00' }) },
+    })
+    await new Promise((r) => setTimeout(r, 0))
+    const card = w.find('[data-testid="live-waiting"]')
+    expect(card.text()).toContain('Angemeldet – wartet auf Ladebeginn')
+    expect(card.text()).toContain('Karte wurde erkannt (17:05 Uhr)')
+    expect(card.text()).toContain('Nachtstrom ab 22:00 Uhr')
+    expect(w.find('[data-testid="live-card"]').exists()).toBe(false)
+    expect(w.find('[data-testid="live-waiting-so-far"]').exists()).toBe(false)
+    w.unmount()
+  })
+
+  it('explains when the car takes no power', async () => {
+    const w = mount(LiveCard, { props: { load: async () => ({ charging: true, waiting: true, reason: 'car', kWh: 12.4, powerKW: 0, costEUR: 3.1 }) } })
+    await new Promise((r) => setTimeout(r, 0))
+    const card = w.find('[data-testid="live-waiting"]')
+    expect(card.text()).toContain('Auto lädt gerade nicht')
+    expect(card.text()).toContain('Akku ist voll')
+    expect(w.find('[data-testid="live-waiting-so-far"]').text()).toContain('12,4 kWh · 3,10')
+    w.unmount()
+  })
 })

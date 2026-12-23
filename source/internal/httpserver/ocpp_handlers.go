@@ -116,18 +116,53 @@ func (s *Server) activeFor(guest store.Guest) []store.OCPPActive {
 // --- live view ---
 
 type liveView struct {
-	Charging bool      `json:"charging"`
-	Since    time.Time `json:"since,omitzero"`
-	KWh      float64   `json:"kWh"`
-	PowerKW  float64   `json:"powerKW"`
+	Charging bool `json:"charging"`
+	// Waiting: the car is plugged in and the guest's card was recognized,
+	// but no power flows yet (e.g. charging starts with the night tariff).
+	Waiting bool `json:"waiting,omitempty"`
+	// Reason is "car" when the car itself takes no power (full, or a
+	// charging time set in the car); otherwise the wallbox has not started.
+	Reason string `json:"reason,omitempty"`
+	// NightStart (HH:MM) hints when the night tariff begins, if it has not.
+	NightStart string    `json:"nightStart,omitempty"`
+	Since      time.Time `json:"since,omitzero"`
+	KWh        float64   `json:"kWh"`
+	PowerKW    float64   `json:"powerKW"`
 	// CostEUR is the cost so far; omitted when the guest is billed with
 	// EVCC's price, which is only known once EVCC has the session.
 	CostEUR *float64 `json:"costEUR,omitempty"`
 }
 
+// waitingStatuses are OCPP connector states with a car plugged in that is
+// not (yet) charging.
+var waitingStatuses = map[string]bool{"preparing": true, "suspendedevse": true, "suspendedev": true}
+
 func (s *Server) liveFor(guest store.Guest) liveView {
+	status := ""
+	lastTag := ""
+	if s.ocpp != nil {
+		st := s.ocpp.Status()
+		status, lastTag = strings.ToLower(strings.TrimSpace(st.ChargerStatus)), st.LastIDTag
+	}
+	waitingHints := func(v *liveView) {
+		v.Waiting = true
+		if status == "suspendedev" {
+			v.Reason = "car"
+		}
+		if set, err := s.store.GetOCPPSettings(); err == nil && set.NightStart != "" &&
+			!ocpp.InWindow(set.NightStart, set.NightEnd, time.Now()) {
+			v.NightStart = set.NightStart
+		}
+	}
+
 	active := s.activeFor(guest)
 	if len(active) == 0 {
+		// Card recognized, but the wallbox has not started a transaction.
+		if guest.HasTag(lastTag) && waitingStatuses[status] {
+			var v liveView
+			waitingHints(&v)
+			return v
+		}
 		return liveView{}
 	}
 	a := active[0]
@@ -136,6 +171,9 @@ func (s *Server) liveFor(guest store.Guest) liveView {
 	if guest.PriceSourceOrDefault() != store.PriceSourceEVCC || guest.UsesOCPP() {
 		cost := pricingOf(guest).Cost(sess)
 		live.CostEUR = &cost
+	}
+	if a.PowerKW < 0.05 && status != "charging" {
+		waitingHints(&live)
 	}
 	return live
 }
