@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2026.12.16
+- Neuer Admin-Bereich mit vier Bereichen: Übersicht, Gäste, Zahlungen, Einstellungen (am Handy unten, am PC links)
+- Übersicht: wer gerade lädt oder angemeldet ist, „Zu erledigen“ mit Knöpfen direkt daneben und Kennzahlen des Monats
+- Gäste als kompakte Liste; jeder Gast hat eine eigene Seite mit Übersicht, Ladungen, Abrechnungen und Einstellungen
+- Zahlungen: offene Beträge aller Gäste und alle Eingänge auf einen Blick
+- „Ansicht als“ → Zurück führt wieder zur Seite des Gasts
+
 ## 2026.12.15
 - Neue, aufgeräumte Gastansicht mit vier Bereichen und einer Leiste unten: Start, Ladungen, Abrechnungen, Info
 - Start: laufende Ladung, offener Betrag mit „Ich habe überwiesen“, dieser Monat und die letzten drei Ladungen

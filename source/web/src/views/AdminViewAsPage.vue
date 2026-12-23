@@ -43,7 +43,7 @@ onMounted(load)
       <template #header>
         <div class="mb-4 flex items-center justify-between gap-3 rounded-2xl bg-amber-50 px-4 py-2.5 text-sm dark:bg-amber-950/40">
           <span>👁 <b>Ansicht als {{ dashboard.guest.name }}</b></span>
-          <RouterLink to="/admin" class="font-bold text-indigo-600 dark:text-indigo-400">← Zurück</RouterLink>
+          <RouterLink :to="`/admin#gast/${props.id}`" class="font-bold text-indigo-600 dark:text-indigo-400">← Zurück</RouterLink>
         </div>
       </template>
     </GuestApp>

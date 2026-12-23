@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import AdminGuestDialog from './AdminGuestDialog.vue'
+import AdminGuestSettings from './AdminGuestSettings.vue'
 import * as api from '../lib/api'
 
 vi.mock('../lib/api')
@@ -20,7 +20,7 @@ const guest = {
 }
 
 function mountRow() {
-  return mount(AdminGuestDialog, {
+  return mount(AdminGuestSettings, {
     props: { guest },
     global: { stubs: { RouterLink: true, AdminSettlements: true } },
   })
@@ -32,7 +32,7 @@ function button(wrapper: ReturnType<typeof mountRow>, text: string) {
   return b
 }
 
-describe('AdminGuestDialog', () => {
+describe('AdminGuestSettings', () => {
   it('disables Speichern until something changed', async () => {
     const wrapper = mountRow()
     expect(button(wrapper, 'Speichern').attributes('disabled')).toBeDefined()
@@ -48,7 +48,7 @@ describe('AdminGuestDialog', () => {
 
     await wrapper.find('input[aria-label="Name"]').setValue('Alexandra')
     await wrapper.find('input[aria-label="Preis Sonne"]').setValue(0.2)
-    await button(wrapper, 'Speichern').trigger('click')
+    await wrapper.get('#guest-edit-form').trigger('submit')
     await flushMicrotasks()
 
     expect(api.updateGuest).toHaveBeenCalledWith('1', {
@@ -69,7 +69,7 @@ describe('AdminGuestDialog', () => {
     const wrapper = mountRow()
 
     await wrapper.find('input[aria-label="Name"]').setValue('Other')
-    await button(wrapper, 'Speichern').trigger('click')
+    await wrapper.get('#guest-edit-form').trigger('submit')
     await flushMicrotasks()
 
     expect(wrapper.text()).toContain('internal error')
@@ -187,14 +187,14 @@ async function flushMicrotasks() {
   await new Promise((resolve) => setTimeout(resolve, 0))
 }
 
-describe('AdminGuestDialog price changes', () => {
+describe('AdminGuestSettings price changes', () => {
   it('asks from when changed prices apply and lists former prices', async () => {
     const g = {
       id: '1', name: 'Alex', vehicleName: 'v', rateSolarPerKWh: 0.1, rateGridPerKWh: 0.35, rateNightPerKWh: 0.25, priceSource: 'own' as const,
       createdAt: '', linkRegeneratedAt: '', link: 'http://x/l/1',
       priceHistory: [{ until: '2026-11-01T00:00:00Z', rateSolarPerKWh: 0.08, rateGridPerKWh: 0.3, rateNightPerKWh: 0.2, priceSource: 'own' as const }],
     }
-    const w = mount(AdminGuestDialog, { props: { guest: g }, global: { stubs: { AdminSettlements: true } } })
+    const w = mount(AdminGuestSettings, { props: { guest: g }, global: { stubs: { AdminSettlements: true } } })
     expect(w.find('[data-testid="valid-from"]').exists()).toBe(false)
     expect(w.find('[data-testid="price-history"]').text()).toContain('Netz 0,30')
     await w.find('#edit-grid').setValue(0.4)

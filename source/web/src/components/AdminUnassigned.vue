@@ -1,15 +1,19 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { assignOCPPSession, listOCPPSessions } from '../lib/api'
 import type { Guest, OCPPSession } from '../lib/types'
 import { formatDateTime, formatKWhValue } from '../lib/format'
 
 // Wallbox sessions whose RFID card belongs to no guest. Hidden when empty.
 const props = defineProps<{ guests: Guest[] }>()
-const emit = defineEmits<{ assigned: [] }>()
+const emit = defineEmits<{ assigned: []; count: [n: number] }>()
 
 const sessions = ref<OCPPSession[]>([])
 const error = ref('')
+watch(
+  () => sessions.value.length,
+  (n) => emit('count', n),
+)
 
 async function load() {
   try {
@@ -36,8 +40,8 @@ defineExpose({ load })
 </script>
 
 <template>
-  <section v-if="sessions.length" class="box mt-6 border-amber-300 dark:border-amber-800" data-testid="unassigned">
-    <h2 class="heading mb-1">⚠ Nicht zugeordnete Ladevorgänge ({{ sessions.length }})</h2>
+  <section v-if="sessions.length" class="box border border-amber-300 dark:border-amber-800" data-testid="unassigned">
+    <h2 class="mb-1 font-bold">🔌 {{ sessions.length }} {{ sessions.length === 1 ? 'Ladung' : 'Ladungen' }} ohne Gast</h2>
     <p class="mb-4 text-sm text-gray-500 dark:text-gray-400">
       Geladen mit einer Karte, die keinem Gast gehört. Tipp: Trägst du die Karte bei einem Gast ein, werden seine Ladevorgänge automatisch zugeordnet.
     </p>

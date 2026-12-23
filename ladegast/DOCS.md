@@ -68,18 +68,32 @@ die Ladevorgänge selbst erfassen:
    eintragen. Zuletzt benutzte Karten werden als Vorschlag angeboten.
 
 Erfasst werden nur Ladevorgänge ab dem Einschalten. Ladungen mit einer
-unbekannten Karte erscheinen im Admin-Bereich unter **Nicht zugeordnete
-Ladevorgänge** und können dort einem Gast zugewiesen werden. Gäste sehen
+unbekannten Karte erscheinen im Admin-Bereich auf der **Übersicht** als
+„Ladungen ohne Gast“ und können dort einem Gast zugewiesen werden. Gäste sehen
 während einer Ladung eine Live-Karte mit Leistung, Menge und bisherigen Kosten.
 
 ## Zahlungen
 
 Gäste sehen ihren offenen Betrag und können mit **„Ich habe überwiesen“**
-melden, dass sie bezahlt haben. Im Admin-Bereich erscheint dann oben ein
-Hinweis und an der Gastkarte eine Markierung. Mit **„Eingang bestätigen“**
+melden, dass sie bezahlt haben. Im Admin-Bereich erscheint die Meldung auf der
+**Übersicht** unter „Zu erledigen“, im Bereich **Zahlungen** und auf der Seite
+des Gasts. Mit **„Eingang bestätigen“**
 wird die Zahlung wie mit „Bezahlt“ gebucht; mit **„Anderer Betrag“** trägst du
 ein, was tatsächlich angekommen ist. **„Nicht erhalten“** teilt dem Gast mit,
 dass das Geld noch nicht da ist; er kann dann erneut melden.
+
+## Admin-Bereich
+
+Der Admin-Bereich hat vier Bereiche (am Handy unten, am PC links):
+
+- **Übersicht:** wer gerade lädt oder angemeldet ist, was zu erledigen ist
+  (Zahlungsmeldungen, Ladungen ohne Gast, alte Sicherung, Updates) und
+  Kennzahlen des Monats.
+- **Gäste:** alle Gäste mit offenem Betrag. Ein Tipp öffnet die Seite des Gasts
+  mit Übersicht, Ladungen (nachtragen, korrigieren), Abrechnungen und
+  Einstellungen (Preise, Karte, Link, PIN, Löschen).
+- **Zahlungen:** offene Beträge aller Gäste und alle eingegangenen Zahlungen.
+- **Einstellungen:** Wallbox, Batterie, Sicherungen und Version.
 
 ## Datensicherung
 
@@ -94,7 +108,7 @@ Zusätzlich sichert Ladegast selbst nach `/share/ladegast/backups/`:
 - vor jedem Update, vor dem Löschen eines Gasts und vor jeder Wiederherstellung.
 
 Aufbewahrt werden die letzten 7 Tage und je eine Sicherung pro Monat für ein
-Jahr. Im Admin-Bereich unter **⚙ Einstellungen → Sicherungen** lassen sich
+Jahr. Im Admin-Bereich unter **Einstellungen → Sicherungen** lassen sich
 Sicherungen anlegen, herunterladen und wiederherstellen. Beim Wiederherstellen
 wird der aktuelle Stand vorher gesichert; ein Neustart ist nicht nötig. Ist die
 letzte Sicherung älter als 2 Tage, erscheint ein Hinweis.
