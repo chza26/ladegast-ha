@@ -2,12 +2,8 @@
 import { onMounted, ref } from 'vue'
 import { getDashboard, getLive, getSessions, getSettlements, guestLogout, reportPayment, withdrawPaymentReport } from '../lib/api'
 import type { Dashboard } from '../lib/types'
-import BrandHeader from './BrandHeader.vue'
-import SummaryStrip from './SummaryStrip.vue'
-import PriceInfo from './PriceInfo.vue'
-import UsageExplorer from './UsageExplorer.vue'
+import GuestApp from './GuestApp.vue'
 // Charge mode switching (Schnell laden / Smart laden) is disabled for now.
-// import ModeSwitch from './ModeSwitch.vue'
 
 const props = defineProps<{ uuid: string }>()
 const emit = defineEmits<{ loggedOut: [] }>()
@@ -33,51 +29,44 @@ async function logout() {
   emit('loggedOut')
 }
 
+const initials = (name: string) => name.trim().charAt(0).toUpperCase()
+
 onMounted(load)
 
 defineExpose({ load })
 </script>
 
 <template>
-  <div class="mx-auto max-w-5xl px-4 py-6 sm:py-10">
-    <div class="mb-8 flex items-center justify-between gap-4">
-      <BrandHeader :subtitle="dashboard ? `Hallo ${dashboard.guest.name}` : undefined" />
-      <button
-        type="button"
-        class="btn-outline"
-        @click="logout"
-      >
-        Abmelden
-      </button>
-    </div>
-    <p v-if="loading" class="text-sm text-gray-400">Lade...</p>
-    <p v-else-if="error" role="alert" class="alert-error">
-      {{ error }}
-    </p>
-    <template v-else-if="dashboard">
-      <!-- Charge mode switching disabled for now (needs more development time)
-      <div class="mb-6 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6 dark:border-gray-800 dark:bg-gray-900">
-        <ModeSwitch :uuid="props.uuid" @changed="load(true)" />
-      </div>
-      -->
-      <UsageExplorer
-        :cache-key="`guest:${props.uuid}`"
-        :load="() => getSessions(props.uuid)"
-        :load-settlements="() => getSettlements(props.uuid)"
-        :payment="{ report: () => reportPayment(props.uuid), withdraw: () => withdrawPaymentReport(props.uuid) }"
-        :load-live="dashboard.guest.live || dashboard.guest.dataSource === 'ocpp' || dashboard.guest.hasCard ? () => getLive(props.uuid) : undefined"
-        @live-finished="load(true)"
-      >
-      <SummaryStrip
-          :items="[
-            { title: 'Heute', summary: dashboard.today },
-            { title: 'Woche', summary: dashboard.thisWeek },
-            { title: 'Monat', summary: dashboard.thisMonth },
-            { title: 'Jahr', summary: dashboard.thisYear },
-          ]"
-        />
-      <PriceInfo :guest="dashboard.guest" />
-      </UsageExplorer>
-    </template>
+  <p v-if="loading" class="py-10 text-center text-sm text-gray-400">Lade...</p>
+  <div v-else-if="error" class="mx-auto max-w-lg px-4 py-6">
+    <p role="alert" class="alert-error">{{ error }}</p>
   </div>
+  <GuestApp
+    v-else-if="dashboard"
+    :guest="dashboard.guest"
+    :cache-key="`guest:${props.uuid}`"
+    :load-sessions="() => getSessions(props.uuid)"
+    :load-settlements="() => getSettlements(props.uuid)"
+    :load-live="dashboard.guest.live || dashboard.guest.dataSource === 'ocpp' || dashboard.guest.hasCard ? () => getLive(props.uuid) : undefined"
+    :payment="{ report: () => reportPayment(props.uuid), withdraw: () => withdrawPaymentReport(props.uuid) }"
+    :logout="logout"
+  >
+    <template #header>
+      <div class="mb-4 flex items-center justify-between gap-3 px-1">
+        <div class="flex items-center gap-3">
+          <svg class="h-9 w-9 shrink-0 text-indigo-600 dark:text-indigo-400" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <rect width="32" height="32" rx="9" fill="currentColor" />
+            <path d="M17.5 5 9 18h6l-1.5 9L23 13h-6.2z" fill="#fff" />
+          </svg>
+          <div class="leading-tight">
+            <p class="text-lg font-extrabold">Hallo {{ dashboard.guest.name }}</p>
+            <p class="text-[11px] font-bold tracking-wide text-gray-400 uppercase">Ladegast</p>
+          </div>
+        </div>
+        <span class="grid size-9 place-items-center rounded-full bg-gray-200 text-sm font-extrabold text-gray-700 dark:bg-gray-800 dark:text-gray-200" aria-hidden="true">
+          {{ initials(dashboard.guest.name) }}
+        </span>
+      </div>
+    </template>
+  </GuestApp>
 </template>

@@ -57,7 +57,7 @@ describe('GuestPage', () => {
     await flushMicrotasks()
     expect(wrapper.text()).toContain('Hallo Alex')
 
-    await wrapper.find('button').trigger('click') // "Abmelden" inside GuestDashboard
+    await wrapper.findAll('button').find((b) => b.text() === 'Abmelden')!.trigger('click') // "Abmelden" inside GuestDashboard
     await flushMicrotasks()
     expect(wrapper.find('#pin').exists()).toBe(true)
   })

@@ -44,7 +44,7 @@ describe('GuestDashboard', () => {
     const wrapper = mount(GuestDashboard, { props: { uuid: 'abc' } })
     await flushMicrotasks()
 
-    await wrapper.find('button').trigger('click')
+    await wrapper.findAll('button').find((b) => b.text() === 'Abmelden')!.trigger('click')
     await flushMicrotasks()
 
     expect(api.guestLogout).toHaveBeenCalledWith('abc')

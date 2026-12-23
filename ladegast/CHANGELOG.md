@@ -1,5 +1,13 @@
 # Änderungen
 
+## 2026.12.15
+- Neue, aufgeräumte Gastansicht mit vier Bereichen und einer Leiste unten: Start, Ladungen, Abrechnungen, Info
+- Start: laufende Ladung, offener Betrag mit „Ich habe überwiesen“, dieser Monat und die letzten drei Ladungen
+- Ladungen: Monat oder Jahr mit Diagramm, zum Blättern, darunter alle Ladungen kompakt mit Sonnen- bzw. Nachtanteil
+- Abrechnungen: Summen insgesamt und jede Abrechnung mit „bezahlt“, Rest oder Guthaben
+- Info: Preise, kurze Anleitung zum Laden und Abmelden
+- Die Seite aktualisiert sich alle zwei Minuten und beim Zurückkehren in die App von selbst
+
 ## 2026.12.14
 - Live-Anzeige und „Angemeldet – wartet auf Ladebeginn“ jetzt auch für Wallboxen, die über EVCC laufen (Fahrzeugerkennung durch EVCC)
 - Grund fürs Warten: Sonnenstrom, günstiger Strom, Ladeplan, Nachtstrom oder Auto nimmt keinen Strom

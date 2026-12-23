@@ -2,10 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { viewAsDashboard, viewAsLive, viewAsSessions, viewAsSettlements } from '../lib/api'
 import type { Dashboard } from '../lib/types'
-import SummaryStrip from '../components/SummaryStrip.vue'
-import PriceInfo from '../components/PriceInfo.vue'
-import UsageExplorer from '../components/UsageExplorer.vue'
-import BrandHeader from '../components/BrandHeader.vue'
+import GuestApp from '../components/GuestApp.vue'
 
 const props = defineProps<{ id: string }>()
 
@@ -29,34 +26,26 @@ onMounted(load)
 </script>
 
 <template>
-  <main class="mx-auto max-w-5xl px-4 py-6 sm:py-10">
-    <div class="flex items-center justify-between gap-4">
-      <BrandHeader subtitle="Admin" />
-      <RouterLink to="/admin" class="btn-outline">← Zurück</RouterLink>
+  <main>
+    <p v-if="loading" class="py-10 text-center text-sm text-gray-400">Lade...</p>
+    <div v-else-if="error" class="mx-auto max-w-lg px-4 py-6">
+      <p role="alert" class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/40 dark:text-red-400">{{ error }}</p>
+      <RouterLink to="/admin" class="btn-outline mt-4 inline-block">← Zurück</RouterLink>
     </div>
-    <p v-if="loading" class="mt-6 text-sm text-gray-400">Lade...</p>
-    <p v-else-if="error" role="alert" class="mt-6 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/40 dark:text-red-400">
-      {{ error }}
-    </p>
-    <template v-else-if="dashboard">
-      <h2 class="heading mt-6 mb-6">Ansicht als {{ dashboard.guest.name }}</h2>
-      <UsageExplorer
-        :cache-key="`admin:${props.id}`"
-        :load="() => viewAsSessions(props.id)"
-        :load-settlements="() => viewAsSettlements(props.id)"
-        :load-live="dashboard.guest.live || dashboard.guest.dataSource === 'ocpp' || dashboard.guest.hasCard ? () => viewAsLive(props.id) : undefined"
-        @live-finished="load()"
-      >
-      <SummaryStrip
-          :items="[
-            { title: 'Heute', summary: dashboard.today },
-            { title: 'Woche', summary: dashboard.thisWeek },
-            { title: 'Monat', summary: dashboard.thisMonth },
-            { title: 'Jahr', summary: dashboard.thisYear },
-          ]"
-        />
-      <PriceInfo :guest="dashboard.guest" />
-      </UsageExplorer>
-    </template>
+    <GuestApp
+      v-else-if="dashboard"
+      :guest="dashboard.guest"
+      :cache-key="`admin:${props.id}`"
+      :load-sessions="() => viewAsSessions(props.id)"
+      :load-settlements="() => viewAsSettlements(props.id)"
+      :load-live="dashboard.guest.live || dashboard.guest.dataSource === 'ocpp' || dashboard.guest.hasCard ? () => viewAsLive(props.id) : undefined"
+    >
+      <template #header>
+        <div class="mb-4 flex items-center justify-between gap-3 rounded-2xl bg-amber-50 px-4 py-2.5 text-sm dark:bg-amber-950/40">
+          <span>👁 <b>Ansicht als {{ dashboard.guest.name }}</b></span>
+          <RouterLink to="/admin" class="font-bold text-indigo-600 dark:text-indigo-400">← Zurück</RouterLink>
+        </div>
+      </template>
+    </GuestApp>
   </main>
 </template>
