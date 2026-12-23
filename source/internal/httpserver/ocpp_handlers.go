@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/mafeko/ladegast/internal/evcc"
@@ -120,8 +121,10 @@ type liveView struct {
 	// Waiting: the car is plugged in and the guest's card was recognized,
 	// but no power flows yet (e.g. charging starts with the night tariff).
 	Waiting bool `json:"waiting,omitempty"`
-	// Reason is "car" when the car itself takes no power (full, or a
-	// charging time set in the car); otherwise the wallbox has not started.
+	// Reason says why no power flows: "car" (the car takes none: full, or a
+	// charging time set in the car), or for EVCC loadpoints "plan" (EVCC
+	// charging plan), "cheap" (waits for a cheap tariff) or "pv" (waits for
+	// solar surplus). Empty: the wallbox has not started yet.
 	Reason string `json:"reason,omitempty"`
 	// NightStart (HH:MM) hints when the night tariff begins, if it has not.
 	NightStart string    `json:"nightStart,omitempty"`
@@ -137,7 +140,7 @@ type liveView struct {
 // not (yet) charging.
 var waitingStatuses = map[string]bool{"preparing": true, "suspendedevse": true, "suspendedev": true}
 
-func (s *Server) liveFor(guest store.Guest) liveView {
+func (s *Server) liveFor(ctx context.Context, guest store.Guest) liveView {
 	status := ""
 	lastTag := ""
 	if s.ocpp != nil {
@@ -163,6 +166,12 @@ func (s *Server) liveFor(guest store.Guest) liveView {
 			waitingHints(&v)
 			return v
 		}
+		// EVCC guests: the loadpoint EVCC has assigned their vehicle to.
+		if !guest.UsesOCPP() {
+			if lp, ok := s.evccLoadpointFor(ctx, guest); ok {
+				return s.liveFromEVCC(guest, lp)
+			}
+		}
 		return liveView{}
 	}
 	a := active[0]
@@ -179,7 +188,7 @@ func (s *Server) liveFor(guest store.Guest) liveView {
 }
 
 func (s *Server) handleGuestLive(w http.ResponseWriter, r *http.Request, guest store.Guest) {
-	writeJSON(w, http.StatusOK, s.liveFor(guest))
+	writeJSON(w, http.StatusOK, s.liveFor(r.Context(), guest))
 }
 
 func (s *Server) handleAdminViewAsLive(w http.ResponseWriter, r *http.Request) {
@@ -188,7 +197,7 @@ func (s *Server) handleAdminViewAsLive(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "guest not found")
 		return
 	}
-	writeJSON(w, http.StatusOK, s.liveFor(guest))
+	writeJSON(w, http.StatusOK, s.liveFor(r.Context(), guest))
 }
 
 // --- admin: settings & status ---
@@ -394,4 +403,73 @@ func normalizeTags(in []string) []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+// --- EVCC loadpoints ---
+
+// evccLoadpointFor finds the connected EVCC loadpoint with the guest's
+// vehicle. The state is cached briefly: every open guest page polls it.
+func (s *Server) evccLoadpointFor(ctx context.Context, guest store.Guest) (evcc.Loadpoint, bool) {
+	if s.evcc == nil || guest.VehicleName == "" {
+		return evcc.Loadpoint{}, false
+	}
+	lps, err := s.evccLoadpoints(ctx)
+	if err != nil {
+		return evcc.Loadpoint{}, false
+	}
+	for _, lp := range lps {
+		if lp.Connected && lp.HasVehicle(guest.VehicleName) {
+			return lp, true
+		}
+	}
+	return evcc.Loadpoint{}, false
+}
+
+func (s *Server) evccLoadpoints(ctx context.Context) ([]evcc.Loadpoint, error) {
+	s.lpCache.mu.Lock()
+	defer s.lpCache.mu.Unlock()
+	if time.Since(s.lpCache.at) < 10*time.Second {
+		return s.lpCache.lps, s.lpCache.err
+	}
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	s.lpCache.lps, s.lpCache.err = s.evcc.Loadpoints(ctx)
+	s.lpCache.at = time.Now()
+	return s.lpCache.lps, s.lpCache.err
+}
+
+type loadpointCache struct {
+	mu  sync.Mutex
+	at  time.Time
+	lps []evcc.Loadpoint
+	err error
+}
+
+func (s *Server) liveFromEVCC(guest store.Guest, lp evcc.Loadpoint) liveView {
+	kWh := lp.EnergyKWh()
+	v := liveView{Charging: true, KWh: kWh, PowerKW: lp.ChargePower / 1000}
+	sess := evcc.Session{Created: time.Now(), ChargedEnergy: kWh, SolarPercentage: lp.SessionSolarPercentage, Price: lp.SessionPrice}
+	if guest.PriceSourceOrDefault() != store.PriceSourceEVCC || lp.SessionPrice != nil {
+		cost := pricingOf(guest).Cost(sess)
+		v.CostEUR = &cost
+	}
+	if lp.Charging && lp.ChargePower >= 50 {
+		return v
+	}
+	v.Waiting = true
+	switch {
+	case lp.Enabled:
+		v.Reason = "car" // EVCC released the charger, but the car takes nothing
+	case lp.PlanActive:
+		v.Reason = "plan"
+	case lp.SmartCostLimit != nil:
+		v.Reason = "cheap"
+	case lp.Mode == "pv" || lp.Mode == "minpv":
+		v.Reason = "pv"
+	}
+	if set, err := s.store.GetOCPPSettings(); err == nil && set.NightStart != "" &&
+		!ocpp.InWindow(set.NightStart, set.NightEnd, time.Now()) {
+		v.NightStart = set.NightStart
+	}
+	return v
 }

@@ -30,6 +30,23 @@ const progress = computed(() => Math.min(1, (live.value?.kWh ?? 0) / target.valu
 
 const time = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' })
 const since = (iso?: string) => (iso ? time.format(new Date(iso)) : '')
+const waitingText = computed(() => {
+  const l = live.value
+  if (!l) return ''
+  const night = l.nightStart ? ` – mit Nachtstrom ab ${l.nightStart} Uhr` : ''
+  switch (l.reason) {
+    case 'car':
+      return 'Das Auto nimmt gerade keinen Strom – der Akku ist voll oder im Auto ist eine Ladezeit eingestellt.'
+    case 'plan':
+      return 'Die Ladung startet nach dem Ladeplan.'
+    case 'cheap':
+      return `Die Ladung startet, sobald der Strom günstig ist${night}.`
+    case 'pv':
+      return `Die Ladung startet, sobald genug Sonnenstrom da ist${l.nightStart ? ` oder mit Nachtstrom ab ${l.nightStart} Uhr` : ''}.`
+    default:
+      return `Die Ladung startet, sobald die Wallbox freigibt${night}.`
+  }
+})
 const kw = (v: number) => new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(v)
 
 onMounted(() => {
@@ -53,10 +70,8 @@ onUnmounted(() => clearInterval(timer))
       </div>
     </div>
     <p class="mt-2 text-sm leading-relaxed">
-      Dein Auto ist angesteckt und deine Karte wurde erkannt<template v-if="live.since"> ({{ since(live.since) }} Uhr)</template>.
-      <template v-if="live.reason === 'car'">Das Auto nimmt gerade keinen Strom – der Akku ist voll oder im Auto ist eine Ladezeit eingestellt.</template>
-      <template v-else-if="live.nightStart">Die Ladung startet, sobald die Wallbox freigibt – mit Nachtstrom ab {{ live.nightStart }} Uhr.</template>
-      <template v-else>Die Ladung startet, sobald die Wallbox freigibt.</template>
+      Dein Auto ist angesteckt und wurde erkannt<template v-if="live.since"> ({{ since(live.since) }} Uhr)</template>.
+      {{ waitingText }}
     </p>
     <p v-if="live.kWh > 0.05" class="mt-1 text-sm font-semibold" data-testid="live-waiting-so-far">
       Bisher {{ formatKWhValue(live.kWh) }} kWh<template v-if="live.costEUR != null"> · {{ formatEUR(live.costEUR) }}</template>
@@ -98,7 +113,7 @@ onUnmounted(() => clearInterval(timer))
       </p>
       <p class="mt-1 text-3xl font-extrabold tabular-nums">{{ kw(live.powerKW) }} <span class="text-base font-semibold">kW</span></p>
       <dl class="mt-1 flex flex-wrap gap-x-4 text-sm">
-        <div class="flex gap-1.5"><dt class="text-gray-500 dark:text-gray-400">seit</dt><dd class="font-semibold">{{ since(live.since) }} Uhr</dd></div>
+        <div v-if="live.since" class="flex gap-1.5"><dt class="text-gray-500 dark:text-gray-400">seit</dt><dd class="font-semibold">{{ since(live.since) }} Uhr</dd></div>
         <div v-if="live.costEUR != null" class="flex gap-1.5" data-testid="live-cost"><dt class="text-gray-500 dark:text-gray-400">bisher</dt><dd class="font-semibold">{{ formatEUR(live.costEUR) }}</dd></div>
       </dl>
     </div>

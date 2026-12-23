@@ -28,6 +28,8 @@ export interface GuestInfo {
   dataSource?: DataSource
   /** The guest has an RFID card: running wallbox sessions show live. */
   hasCard?: boolean
+  /** Poll the live state (wallbox card or EVCC vehicle). */
+  live?: boolean
 }
 
 export interface Dashboard {
@@ -202,7 +204,7 @@ export interface Live {
   charging: boolean
   /** Plugged in and card recognized, but no power flows yet. */
   waiting?: boolean
-  /** "car": the car takes no power (full / charging time set in the car). */
+  /** Why no power flows: "car" (car takes none), "plan", "cheap", "pv" (EVCC). */
   reason?: string
   /** HH:MM when the night tariff starts, if it has not yet. */
   nightStart?: string

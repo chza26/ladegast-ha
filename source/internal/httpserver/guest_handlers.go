@@ -120,6 +120,8 @@ type guestInfo struct {
 	// HasCard: the guest has an RFID card, so a running wallbox session can
 	// be shown live (also for EVCC guests).
 	HasCard bool `json:"hasCard"`
+	// Live: the page should poll the live state (wallbox card or EVCC vehicle).
+	Live bool `json:"live"`
 }
 
 // guestPricing prices a guest's sessions by their start time: with the
@@ -169,7 +171,7 @@ func (s *Server) dashboardSummary(r *http.Request, guest store.Guest) (dashboard
 	return dashboard{
 		Guest: guestInfo{ID: guest.ID, Name: guest.Name, RateSolarPerKWh: guest.RateSolarPerKWh, RateGridPerKWh: guest.RateGridPerKWh,
 			RateNightPerKWh: guest.RateNightPerKWh, PriceSource: guest.PriceSourceOrDefault(), DataSource: guest.DataSourceOrDefault(),
-			HasCard: len(guest.RFIDTags) > 0},
+			HasCard: len(guest.RFIDTags) > 0, Live: guest.UsesOCPP() || len(guest.RFIDTags) > 0 || guest.VehicleName != ""},
 		Today:     summarize(startOfDay(now)),
 		ThisWeek:  summarize(startOfWeek(now)),
 		ThisMonth: summarize(startOfMonth(now)),

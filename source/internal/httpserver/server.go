@@ -27,6 +27,7 @@ type Server struct {
 	battery       batteryCache
 	ocpp          *ocpp.Recorder
 	backups       *backup.Manager
+	lpCache       loadpointCache
 }
 
 func New(cfg config.Config, st *store.Store, evccClient *evcc.Client, assets fs.FS) *Server {

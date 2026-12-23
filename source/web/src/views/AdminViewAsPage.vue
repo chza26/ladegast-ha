@@ -44,7 +44,7 @@ onMounted(load)
         :cache-key="`admin:${props.id}`"
         :load="() => viewAsSessions(props.id)"
         :load-settlements="() => viewAsSettlements(props.id)"
-        :load-live="dashboard.guest.dataSource === 'ocpp' || dashboard.guest.hasCard ? () => viewAsLive(props.id) : undefined"
+        :load-live="dashboard.guest.live || dashboard.guest.dataSource === 'ocpp' || dashboard.guest.hasCard ? () => viewAsLive(props.id) : undefined"
         @live-finished="load()"
       >
       <SummaryStrip

@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2026.12.14
+- Live-Anzeige und „Angemeldet – wartet auf Ladebeginn“ jetzt auch für Wallboxen, die über EVCC laufen (Fahrzeugerkennung durch EVCC)
+- Grund fürs Warten: Sonnenstrom, günstiger Strom, Ladeplan, Nachtstrom oder Auto nimmt keinen Strom
+
 ## 2026.12.13
 - Gäste sehen „Angemeldet – wartet auf Ladebeginn“, sobald das Auto angesteckt und die Karte erkannt ist, auch wenn die Ladung erst später startet (z. B. mit Nachtstrom)
 - Hinweis, wenn das Auto selbst keinen Strom nimmt (Akku voll oder Ladezeit im Auto)
